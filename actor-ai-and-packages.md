@@ -499,3 +499,28 @@ What it means in practice:
   no reference count and the call can come from any thread.
 - A cleanup that finds your target in someone's group cannot tell from the group alone who joined whom. Keep a
   history (which controller you saw fighting clean before your target appeared) before you stop anyone's combat.
+
+# 13. Combat magic item admission: the capacity gate, the classify visitor, the concentration factor (2026-11-30)
+
+Read for Harbinger H-C1 (the carrier row). Source: Harbinger `Docs/research/carrier-probes-re.md` sections 4a and 6.
+SSE 1.6.1170 (AE), 1.5.97 (SE), 1.7.104.
+
+- **The magicka capacity gate.** Combat item creation (AE `0x8132A0` id 44898, SE `0x778E80` id 43665, 1.7.104 `0x828180`)
+  runs the classifier, then builds NO item when the cost AV is Magicka (spell types 0 / 3 / 5), cost > 0 and the actor's
+  PERMANENT Magicka (`ActorValueOwner` slot 2: base + permanent modifier, the temporary modifier and damage are not
+  counted) is below the cost. cost = `MagicItem::CalculateCost(spell, actor)` (AE `0x14C1F0` id 11321, SE `0x101A30` id
+  11213, 1.7.104 `0x151780`) via the helper AE `0x81DA70` / SE `0x781450` / 1.7.104 `0x832F60`. So a spell lent with a
+  temporary fortify can be cast but never gets a combat item. It is not a BothHands rule: a BothHands spell gets ONE item
+  (mask R|L) when the gate passes.
+- **The concentration factor** is the kept classify row's minimum cast time GMST: the row's `+0x10` is a `Setting*`
+  (`fCombatMagicDefaultMinCastTime` 1.0 for the Script and Restore rows, Offensive 3.0, Ward 1.5, Cloak 5, Light 10,
+  TargetEffect 10, Paralyze 2, Summon / Invisibility / Armor / Reanimate 15). The table is 23 rows of 0x30 bytes (AE
+  `0x20163B0`, SE `0x1DF2B00`, 1.7.104 `0x20B98D0`).
+- **The classify visitor** (CombatMagicItemData slot 1: AE `0x81D830`, SE `0x7811F0`, 1.7.104 `0x832D20`) only builds the
+  key, looks it up and calls KEEP-BEST (AE `0x81DBA0`) for the primary and secondary AV keys. It writes nothing else.
+  KEEP-BEST adds to the resolver's `+0x48` and, on a strictly greater score with a creator row, stores `+0x38` score,
+  `+0x30` effect, `+0x40` row.
+- **A SpellItem's keyword array** is freed by the BGSKeywordForm destructor (AE `0x1D2F40`, SE `0x187E90`, 1.7.104
+  `0x1D8600`) with `MemoryManager::Deallocate(singleton, p, false)`, the same heap CommonLib's `RE::free` uses.
+- **`GetPermanentActorValue` on 1.7.104** (Character AVO vtable `0x1923CE8` slot 2 `0x6C4E20`) has the AE layout: AVO at
+  Actor `+0xB8`, Magicka permanent modifier at `+0x23C` (SE: `+0xB0`, `+0x234`).
