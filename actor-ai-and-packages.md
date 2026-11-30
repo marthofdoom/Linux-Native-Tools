@@ -499,3 +499,30 @@ What it means in practice:
   no reference count and the call can come from any thread.
 - A cleanup that finds your target in someone's group cannot tell from the group alone who joined whom. Keep a
   history (which controller you saw fighting clean before your target appeared) before you stop anyone's combat.
+
+## 12. Combat magic: the Script row's timer, the both-hands (ritual) road, the UseMagic start
+
+DISASM 2026-11-29 (Harbinger `Docs/research/carrier-probes-re.md` has the full tables). Not yet seen running.
+
+- **Script caster slot 0x0C is `NotifyStopCast`** (AE `0x823080`, SE `0x786C30`, 1.7.104 `0x838570`; vtables AE `0x18CDB78`,
+  SE `0x16874C0`, 1.7 `0x194C398`). It writes the actor's ONE Script delay timer at the cast's STOP:
+  `blackboard(controller+0x18).Set(&static key, { AI clock now, inventoryItem->effect->baseEffect->data.aiDelayTimer })`
+  (offsets `+0x10`, `+0x48`, `+0x10`, `+0x150`). Every Script item of that actor waits it out at its 0x0F.
+- **Script item 0x0F** (AE `0x827C30` -> `0x822E50`, SE `0x796430` -> `0x786A90`, 1.7 `0x83D120` -> `0x838340`), in order:
+  fleeing, the timer (`now - stamp > delay`), target (attacker for a Self spell, else the combat target), afford, NOT
+  already applied, the effect applies (`CombatMagicCaster::CheckTargetValid`, AE id 45343 = `0x81E290`, SE id 43952 =
+  `0x781F00`). No threat, health, distance or archetype test. Its GetCategory (slot 0x0B) is 0 under GMST
+  `fCombatMagicTacticalDuration` (30) of tactical duration, else 4.
+- **A BothHands spell is ONE combat item** (AddItem AE `0x811AC0` splits a multi-parent slot per parent only when
+  `kUseAllParents` is clear; EitherHand is split, BothHands is not) with ONE CombatMagicCaster of its row. The AI casts it
+  through `CastImmediateSpell` / `CastConcentrationSpell` -> `MagicCaster::CastSpell` `0x5BB720` on one hand's caster, or
+  through the dual road: chance node AE `0x89F7A0` (CalcCastMagicChance x `fCombatMagicDualCastChance` 0.33, only from
+  the LEFT hand's context) -> `PrepareDualCast` -> `CastImmediateSpell<bool>` / `CastConcentrationSpell<bool>` ->
+  `0x89EE30(ctx, dual)` -> the actor's dual start `0x6C3E70(actor, target)`: no busy caster, the same spell selected in
+  both hands (`actor+0x1C8` == `+0x1D0`, AE), spell type kSpell, a perk entry point for the PLAYER only, then the
+  process dual flag (`0x6E3850`, skipped for `kNoDualCastMods`, SpellItem slot 0x5F = data flag bit 23) and the cast on
+  the LEFT caster. `ActorMagicCaster+0xF8` bit 0 is the dual bit on all three builds. No ritual literal drives AI code.
+- **UseMagic packages start a cast the same way** (`BGSProcedureUseMagic` vt AE `0x1857C50`, update `0x487CB0`, start at
+  `0x4888AD`): procedure parameter 10 bit 1 -> the dual start `0x6C3E70`, else `0x5BB720` on the source's caster with the
+  exec state's spell (`+0x38`); cast time from parameters 4 / 5; the end (`0x4891A0`) interrupts the caster and clears dual
+  casting. Section 5 still holds: the package roots the actor and casts free.
