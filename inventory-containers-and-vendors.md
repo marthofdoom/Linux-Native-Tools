@@ -58,7 +58,7 @@ The target handle of `ContainerMenu` is a raw `RefHandle`: resolve it with `Look
 - `GetInventory()` returns a SNAPSHOT of entries and nodes (only the `ExtraDataList` objects are live). Walking its map while you equip or convert is safe.
 - `GetInventoryCounts()` keeps entries with count 0 for forms that have extra data. Test for a positive count.
 - The same rules hold for active effects (collect, then `Dispel(true)`) and for `ProcessLists::highActorHandles`.
-- Workers must not even READ inventories or active effects (READ: the engine frees nodes without a lock). Copy what you need on the main thread.
+- Workers must not even read inventories or active effects (READ: the engine frees nodes without a lock). Copy what you need on the main thread.
 
 **Deadlock with yourself:** `AddObjectToContainer` sends `TESContainerChangedEvent` synchronously. If you call it while holding a lock that your own sink takes, the thread
 waits for itself.

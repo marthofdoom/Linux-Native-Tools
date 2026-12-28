@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="{{UP}}/style.css">
+<script src="{{UP}}/site.js" defer></script>
+</head>
+<body class="{{KIND}}" data-up="{{UP}}">
+<a class="skip" href="#main">Skip to the text</a>
+<header>
+<a class="name" href="{{UP}}/index.html">{{NAME}}</a>
+<button id="menu-button" aria-expanded="false" aria-controls="menu">Pages</button>
+<div class="find"><input id="q" type="search" placeholder="Search: a symptom, a function, an address" aria-label="Search all pages" autocomplete="off">
+<div id="results" hidden></div></div>
+<a class="repo" href="{{REPO}}">GitHub</a>
+</header>
+<nav id="menu" aria-label="Pages">{{MENU}}</nav>
+<main id="main">
+{{BODY}}
+<footer><a href="{{SOURCE}}">This page on GitHub</a><span>Facts carry a trust word: <span class="t proven">PROVEN</span> <span class="t shipped">SHIPPED</span> <span class="t read">READ</span> <span class="t claimed">CLAIMED</span></span></footer>
+</main>
+</body>
+</html>

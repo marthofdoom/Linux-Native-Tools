@@ -170,6 +170,7 @@ Python 3 unless noted. Tools that need game files take the paths from environmen
 | [disasm](tools/disasm/README.md) | annotated disassembly |
 | [idmap](tools/idmap/README.md) | maps ids from one Skyrim build to another |
 | [DumpNPCInventory.java](tools/DumpNPCInventory.java), [DumpOutfitState.java](tools/DumpOutfitState.java), [HeadlessClean.java](tools/HeadlessClean.java) | saves: inventory, outfit and race changes, cleaning |
+| [build_site.py](tools/build_site.py), [its page parts](tools/site/README.md) | the website of these pages, with search: [marthofdoom.github.io/Linux-Native-Tools](https://marthofdoom.github.io/Linux-Native-Tools/). It builds itself after every change on `main` |
 | [check_index.py](tools/check_index.py), [its test](tools/test_check_index.py) | this repository: unlinked pages, dead links, some private data (read the diff yourself) |
 
 ## Related repositories
