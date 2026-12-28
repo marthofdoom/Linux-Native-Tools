@@ -1,258 +1,161 @@
-# Pillar 4a — Catalog of proven engine hook sites (1.6.1170 / AE)
+# Known hook sites in Skyrim: where to hook for what
 
-Every hook below is used in MRO's `plugin.cpp` and was byte-verified against the
-running 1.6.1170 game (see [hook-site-verification.md](hook-site-verification.md)).
-Address Library IDs are AE-database IDs unless noted. **Re-verify live after any
-game update** — offsets move.
+A catalog by purpose: the site, the signature, what can go wrong, which other mods sit there. Builds: AE = 1.6.1170, SE = 1.5.97, 1.7 = 1.7.104, GOG = 1.6.1179.
+Trust words: [addresses-by-version.md](addresses-by-version.md#trust-words). How to prove a site: [hook-site-verification.md](hook-site-verification.md).
 
-Reference: `../Requiem-modification/native/plugin.cpp`,
-`../Requiem-modification/docs/NATIVE_REWRITE_PLAN.md`.
+## First: do you need a hook at all?
 
-> What MRO takes from a reference mod is only the **published site address** (an
-> Address Library ID + offset — a fact about the game binary), which it
-> re-verifies against live memory. The thunk logic installed at each site is
-> MRO's own code.
+| you want | without a hook |
+|---|---|
+| react to equip, cast, death, container changes | event sinks: [skse-plugin-basics.md](skse-plugin-basics.md) |
+| different leveled list counts or vendor gold | change the records in memory at kDataLoaded ([below](#leveled-lists-no-hook-at-all)) |
+| an NPC does something | arrange what the engine asks for: [actor-ai-and-packages.md](actor-ai-and-packages.md) |
 
----
+## Find the site
 
-## Rules that govern all of them
+| purpose | site | kind |
+|---|---|---|
+| main thread, once per frame | PlayerCharacter slot 0xAD `Update(float)` | [vtable](#vtable-hooks) |
+| change a weapon hit | call to the hit handler | [call site](#call-site-hooks-with-addresses-for-four-builds) |
+| see or change a magic effect when it lands | call in the magic target code | [call site](#call-site-hooks-with-addresses-for-four-builds) |
+| skill experience given by code | call in AddSkillExperience | [call site](#call-site-hooks-with-addresses-for-four-builds) |
+| somebody drinks or eats | slot 0x10F `DrinkPotion` | [vtable](#vtable-hooks) |
+| an NPC equips an item, last "no" | two calls of the equip worker | [npc-equipment-choice.md](npc-equipment-choice.md#equip-calls-one-worker-two-call-sites) |
+| an NPC chooses an item | item slots 0x0F and 0x0C | [npc-equipment-choice.md](npc-equipment-choice.md) |
+| an NPC starts a spell, picks its target | caster slots 0x06 and 0x0A | [npc-spellcasting.md](npc-spellcasting.md#decision-start-aim-stop) |
+| forbid any cast, also scripts and potions | ActorMagicCaster slot 0x0A `CheckCast` | [npc-spellcasting.md](npc-spellcasting.md#which-caster-blocks-which) |
+| who an NPC fights | the score call in the target selector | [combat-target-selection.md](combat-target-selection.md) |
+| forbid that a fight starts or ends | StartCombat and StopCombat | [starting-and-ending-combat.md](starting-and-ending-combat.md) |
+| forbid attack, block, flee, any combat action | tree node slots 0x02 and 0x03, always both | [combat-behavior-tree.md](combat-behavior-tree.md#block-a-node-the-one-safe-way) |
+| which attack an NPC picks | the weight call | [npc-attacks-and-bows.md](npc-attacks-and-bows.md#how-the-ai-picks-an-attack-entry) |
+| which package an NPC runs | Character slot 0x49 | [actor-ai-and-packages.md](actor-ai-and-packages.md#the-package-is-offered-but-he-does-not-take-it) |
+| stop bystanders from staring at a fight | Character slot 0xDC | [actor-ai-and-packages.md](actor-ai-and-packages.md#bystanders-and-retreating-followers-stand-and-stare) |
+| theft and crime | the start of the `Actor::*Alarm` functions | [crime-and-theft-alarms.md](crime-and-theft-alarms.md) |
+| keyboard, mouse, gamepad | the call at +0x7B of the input poll | [imgui-overlay-and-input.md](imgui-overlay-and-input.md) |
 
-- **No instruction-cave / fixed raw-offset asm patches.** The 1.6.1130+ recompile
-  moved ArmorRatingRescaledRemake's cave sites — one game update = CTD. Prefer
-  **`write_vfunc`** vtable hooks (layout-independent) or **call-site
-  `write_call<5>` thunks** guarded by a live byte-match.
-- **Self-verify at install.** Read the opcode at the site; require `0xE8` (a
-  `call rel32`) or refuse to install and log the real bytes. A failed check must
-  fall back gracefully, never crash.
-- **Allocate the trampoline once**: `SKSE::AllocTrampoline(128)` before installing
-  any `write_call` thunk.
-- **DLL↔Papyrus handshake via a GlobalVariable.** When a hook goes live, set a
-  GLOB to 1 so the Papyrus fallback stands down. **Globals are save-persisted** —
-  loading a save restores the stored value over your `kDataLoaded` write, so
-  **re-assert on `kPostLoadGame` and `kNewGame`**, not just `kDataLoaded`.
+All vtables and functions with ids: [addresses-by-version.md](addresses-by-version.md), [addresses-vtables.md](addresses-vtables.md),
+[addresses-behavior-tree.md](addresses-behavior-tree.md).
 
----
+## Rules for all hooks
 
-> **Before reaching for a hook:** most per-item and per-event behavior needs NO
-> code hook at all — see [instance-data-and-events.md](instance-data-and-events.md)
-> (per-instance extra data, event sinks, created enchantments, native message
-> boxes; all validated in MEO).
+- **Prefer a vtable slot.** Slot numbers were the same on SE, AE, GOG and 1.7 for every class used here. Offsets inside functions differ between SE and AE.
+- **A slot number needs its class.** 0x0A is `GetMagicTarget` in `CombatMagicCaster` and `CheckCast` in `ActorMagicCaster`.
+- **Player and NPC have different vtables.** A hook on Character never sees the player if `PlayerCharacter` overrides the slot (0xAD, 0x10F and others), and the other way round.
+- Test the site when you install, and refuse if it is not what you expect. No fixed patches in the middle of a function: the recompile at 1.6.1130 moved such sites of a published armor mod, and it crashed.
+- **Do not patch a call that others patch.** `write_call<5>` on the same site as SCAR or Valhalla Combat crashed ([example](npc-attacks-and-bows.md#do-not-patch-the-attack-call)). Vtable hooks chain.
+- **Count the calls.** A site that exists may never run ([caster counts](npc-spellcasting.md#how-often-each-caster-runs)).
+- VR shifts the Actor vtable: refuse to install when `REL::Module::IsVR()`.
+- Allocate the trampoline once, before the first `write_call`.
+- Read the declaration as a guess. For functions that return a class see
+  [commonlibsse-ng-traps.md](commonlibsse-ng-traps.md#6-a-declared-virtual-function-is-not-the-abi-the-hidden-return-slot).
 
-## Hook 0 — Vendor gold (no hook at all)
+## Vtable hooks
 
-Not every "native" change needs a code hook. To double merchant gold on any load
-order, just mutate the leveled lists in memory at data load:
+| site | signature | notes | trust (1.6.1170) |
+|---|---|---|---|
+| `VTABLE_PlayerCharacter[0]` 0xAD | `void Update(Actor*, float)` | main thread, once per frame. Empty a locked queue here | SHIPPED |
+| `VTABLE_Character[0]` 0xAD | the same | every NPC, on several worker threads at once | SHIPPED |
+| `VTABLE_Character[0]` 0xE4 | `void UpdateCombat(Actor*)` | worker threads. See below | SHIPPED |
+| `VTABLE_PlayerCharacter[0]` 0x10F | `bool DrinkPotion(Actor*, AlchemyItem*, ExtraDataList*)` | every drink of the player, also by auto-potion mods. Return true without calling the original: handled, and the item stays | PROVEN on AE |
+| `VTABLE_Character[0]` 0x10F | the same | every NPC. Return false without the original: nothing drunk, nothing removed. The equip event was sent before | SHIPPED |
+| `CombatMagicCaster*` 0x06 | `bool CheckStartCast(this, CombatController*)` | one vtable per spell kind | SHIPPED |
+| `CombatMagicCaster*` 0x0A | returns through a hidden argument | crashes when written from the 3.7.0 declaration | SHIPPED |
+| `CombatInventoryItem*` 0x0F | `bool CheckShouldEquip(this, CombatController*)` | also for weapons, shield, torch | SHIPPED |
+| `VTABLE_Character[0]` 0xA3 | `PlayPickUpSound` | sound models: [sound-engine.md](sound-engine.md) | SHIPPED |
+
+SHIPPED here means AE. SE is READ unless marked PROVEN, and all rows are READ on 1.7 and GOG. DrinkPotion in detail: [npc-equipment-choice.md](npc-equipment-choice.md#potions).
+
+**UpdateCombat and combat targets (0xE4).** Writing `currentCombatTarget` plus the controller's target after the original, under the group's read lock, works (PROVEN), but the engine picks again at every call, so it must be written
+again each time, and only when a target exists. Answering the score call is better: [combat-target-selection.md](combat-target-selection.md). `SmartNPCTargetSelector.dll` ("Aggro Management") hooks the same slot, steers every NPC by a hate table and can hook
+detection (READ). Write only for actors you own, look for that DLL at start, and say so in the log. True Directional Movement, SCAR, Valhalla Combat and Precision only read the target.
+
+## Call-site hooks, with addresses for four builds
+
+Trust: PROVEN on AE (run in game), READ on SE, GOG and 1.7. The patched `E8` byte is at `function + offset`.
+
+| hook | build | function id / RVA | offset of the call | callee id / RVA |
+|---|---|---|---|---|
+| weapon hit: HitData is ready, damage not yet applied | SE | 37673 / 0x628C20 | +0x3C0 | 37633 / 0x626400 |
+| | AE | 38627 / 0x6BA870 | +0x4A8 | 38586 / 0x6B7BC0 |
+| | GOG | 38627 / 0x6BCAA0 | +0x4A8 | 38586 / 0x6B9DF0 |
+| | 1.7 | - / 0x6CD2F0 | +0x4A8 | - / 0x6CA640 |
+| magic effect applied | SE | 33742 / 0x553750 | +0x1E8 | 33763 / 0x554700 |
+| | AE | 34526 / 0x5C3250 | +0x20B | 34547 / 0x5C4580 |
+| | GOG | 34526 / 0x5C56D0 | +0x20B | 34547 / 0x5C6A00 |
+| | 1.7 | - / 0x5D1DA0 | +0x20B | - / 0x5D30D0 |
+| skill experience given by code | SE | 39413 / 0x6A2540 | +0x25 | 40554 / 0x6E61D0 |
+| | AE | 40488 / 0x736E20 | +0x25 | 41561 / 0x77AE60 |
+| | GOG | 40488 / 0x739050 | +0x25 | 41561 / 0x77D090 |
+| | 1.7 | 40488 / 0x7499E0 | +0x25 | - / 0x78DCB0 |
+
+[MRO](https://github.com/marthofdoom/MRO) holds the rows (`native/VerifiedSites.h`) and a script that proves them (`tools/verify_sites.py`). The first two sites were published by
+[Valhalla Combat](https://github.com/D7ry/valhallaCombat) and powerofthree's Papyrus Extender.
+
+### Weapon hit
+
+`void thunk(Actor* victim, HitData& hit)`. Change `hit.totalDamage`, THEN call the original. The engine's armor reduction is in the number already:
+to use your own, multiply by (1 - yours) / (1 - engine's). Read `fMaxArmorRating` and `fArmorScalingFactor` at runtime. HitData fields: [combat-numbers.md](combat-numbers.md#hitdata-fields).
+
+### Magic effect applied
+
+`bool thunk(MagicTarget* self, MagicTarget::AddTargetData* data)`. Call the original FIRST, then do your work.
+
+- `data->magnitude` (+0x3C) is the magnitude BEFORE resistance, with skill, perks and dual casting in it. Papyrus `OnHit` sees only the base value of the record.
+- Victim: `self->MagicTargetIsActor()`, then cast `self->GetTargetStatsObject()`.
+- Damage effects: test the archetype (ValueModifier, DualValueModifier). A resist flag alone is also on staggers, hazards and script effects. Overhauls let elements hurt different values
+  (fire health, frost stamina, shock magicka), so do not test the value.
+- Give back health with `AsActorValueOwner()->RestoreActorValue(kDamage, kHealth, amount)`.
+
+### Skill experience
+
+This call sees what mods give with `PlayerCharacter::AddSkillExperience`. Experience by use is multiplied earlier. On a list that sets the use multipliers to 0 it arrives here as 0.
+
+## The shape of a call-site hook
 
 ```cpp
-auto* lvli = RE::TESForm::LookupByID<RE::TESLevItem>(formID);
-for (std::uint8_t i = 0; i < lvli->numEntries; ++i)
-    lvli->entries[i].count = min(entries[i].count * 2, 0xFFFF);
-```
-
-Runs in the `kDataLoaded` message handler. Dynamic on any load order; no address
-dependency. (Leveled-list counts cannot be written from Papyrus — this is why a
-tiny DLL is worth it.)
-
----
-
-## Hook 1 — Physical damage taken (weapon hit)
-
-Correct final damage past the engine armor cap, per hit, for player/teammates.
-
-| | |
-|---|---|
-| Site | **AL ID 38627 + 0x4A8** — Valhalla Combat's documented call site ([D7ry/valhallaCombat](https://github.com/D7ry/valhallaCombat), maintained post-1.6.1170) |
-| Install | `write_call<5>`, self-verify `0xE8` |
-| Signature | `void thunk(RE::Actor* victim, RE::HitData& hitData)` |
-| Effect | scale `hitData.totalDamage *= (1-ourDR)/(1-engineDR)` |
-| Order | run our `Adjust()` **then** call original |
-
-Read the live armor cap/scale from GMSTs (`fMaxArmorRating`, `fArmorScalingFactor`)
-so it's portable across load orders — don't bake the 75%/750 kink.
-
----
-
-## Hook 2 — Magic effect application (elemental absorb)
-
-See the *real* pre-resistance magnitude of a magic effect as it's applied — the
-skill/perk/dual-cast-scaled value, which Papyrus `OnHit` cannot see (it only gets
-a spell's authored base magnitude).
-
-| | |
-|---|---|
-| Site | **AL ID 34526 + 0x20B** (AE) — po3's PapyrusExtenderSSE `magicApply` call site. SE equivalent: **ID 33742 + 0x1E8** |
-| Install | `write_call<5>`, self-verify `0xE8` |
-| Signature | `bool thunk(RE::MagicTarget* self, RE::MagicTarget::AddTargetData* data)` |
-| Order | call original **first** (apply the effect), then post-process |
-| Key field | `data->magnitude` at **offset 0x3C** = pre-resistance magnitude (damage at 0% resist) |
-
-CommonLibSSE idioms used here:
-- victim: `self->GetTargetStatsObject()` returns a `TESObjectREFR*`; cast to
-  `Actor*` only after `self->MagicTargetIsActor()`.
-- effect classification: `data->effect->baseEffect` (`EffectSetting*`);
-  `base->data.resistVariable` (the mitigating `ActorValue`);
-  `base->IsDetrimental()` / `IsHostile()`; `base->data.archetype`
-  (`kValueModifier` / `kDualValueModifier` = it actually deals resource damage —
-  filter out staggers/hazards/scripts that merely carry a resist flag).
-- apply: `victim->AsActorValueOwner()->RestoreActorValue(
-  ACTOR_VALUE_MODIFIER::kDamage, ActorValue::kHealth, amount)`.
-
-**Requiem note:** elements damage *different* resources (fire→health,
-frost→stamina, shock→magicka), so filter by **archetype**, never by the effect's
-target actor value.
-
----
-
-## Thunk skeleton (both call-site hooks)
-
-```cpp
-struct MyThunk {
-    static ReturnT thunk(ArgsT... a) {
-        // pre or post depending on the hook; see per-hook "Order"
-        auto r = func(a...);      // original
-        DoOurThing(a...);
-        return r;
+struct MyHook {
+    static bool thunk(RE::MagicTarget* a_self, RE::MagicTarget::AddTargetData* a_data) {
+        const bool ok = func(a_self, a_data);   // original first (or last, see above)
+        // your work
+        return ok;
     }
     static inline REL::Relocation<decltype(thunk)> func;
 };
 
 bool Install() {
-    REL::Relocation<std::uintptr_t> target{ REL::ID(ID), OFFSET };
-    if (*reinterpret_cast<std::uint8_t*>(target.address()) != 0xE8) {
-        log("site check failed, not installing"); return false;   // graceful
+    REL::Relocation<std::uintptr_t> site{ REL::ID(id), offset };          // from your checked table
+    if (*reinterpret_cast<std::uint8_t*>(site.address()) != 0xE8) {
+        logger::warn("site is not a call: hook refused");                 // never patch blindly
+        return false;
     }
-    MyThunk::func = SKSE::GetTrampoline().write_call<5>(
-        target.address(), MyThunk::thunk);
+    MyHook::func = SKSE::GetTrampoline().write_call<5>(site.address(), MyHook::thunk);
     return true;
 }
 ```
 
----
+`E8` alone is a weak test. Check the callee too: [hook-site-verification.md](hook-site-verification.md#a-verified-address-table-generated-from-your-own-exe-checked-at-start).
 
-## Vtable-index hooks — a more robust class (layout-independent)
+**Tell Papyrus that the hook runs:** set a GlobalVariable to 1, so a script fallback stands down. The save overwrites it: set it again at kPostLoadGame and kNewGame
+([saving-runtime-state.md](saving-runtime-state.md)).
 
-`write_vfunc` on a vtable **index** does not drift across game updates (unlike
-the addrlib call-site offsets above), so re-verification after a game update is
-lighter. Sites proven in MEO/MAO/MFO:
+## Leveled lists: no hook at all
 
-| # | Site | Signature / job | Notes |
-|---|---|---|---|
-| **3** | `PlayerCharacter::VTABLE[0]` index **`0x10F`** — `DrinkPotion` | intercept item consumption | The universal drink funnel — also catches auto-potion mods, so it doubles as the compat intercept. Return `true` (handled) to stop vanilla destroying an item you keep. **SSE/AE index only — VR shifts the Actor vtable; bail on `REL::Module::IsVR()`.** (MAO) |
-| **3b** | `RE::VTABLE_Character[0]` index **`0x10F`** — `Actor::DrinkPotion` (the NPC side of row 3) | the NPC drink funnel (deny or observe every NPC potion / food use) | `bool(Actor* rcx, AlchemyItem* rdx, ExtraDataList* r8)`; null potion -> false; body = instant caster (Actor vfunc 0x5C, arg 3) casts the item, RemoveItem (vfunc 0x56) takes one, return true. AE 38746 `0x6C2DD0` / SE 37797 `0x630E80`, same index on both (verified 2026-11-10 on the unpacked 1.6.1170 and 1.5.97). **`PlayerCharacter` OVERRIDES the slot** with a thin wrapper (AE `0x749600` / SE `0x6B4820`, slot 0x10F of `.?AVPlayerCharacter@@`) that E8-calls the base directly, and that is the ONLY non-virtual caller in .text (E8 + lea scans): a hook on the Character slot never sees the player, a hook on the PlayerCharacter slot (row 3) never sees NPCs. Exactly two live `call [reg+0x878]` sites per build: the combat tree's DrinkPotion leaf (AE 49928+0xE6 / SE 48984+0xBE; potion = context+0x20, extra = null; on SE the act 48997 tail-jumps to 48987 -> 48984; the node class is `CombatBehaviorTreeNodeObject<CombatBehaviorDrinkPotion>`, vtable AE 214430 `0x18E8F80` / SE 267213 `0x16A3B40`, slot 2 = the act) and ActorEquipManager's apply step (AE 38001+0x7B7 / SE 36976+0x82F), where every `EquipObject` of an ALCH ends (worker AE 38929+0x289 / SE 37974 -> 37963+0x4D -> the apply). The apply dispatches the equip event (OnObjectEquipped) BEFORE the vcall; false jumps to the epilogue with the potion unconsumed, so a deny here leaves a sent equip event behind. AE 49917 / 49920 carry the same vcall unreferenced (.pdata only). Returning false WITHOUT calling the original is the clean deny (nothing cast, nothing removed; both engine callers treat false as an ordinary failure). The AI's potion SELECTION is slot **0x0F** (`CheckShouldEquip`, `bool(CombatInventoryItem*, CombatController*)`) on the 15 `CombatInventoryItemMagicT<CombatInventoryItemPotion, CombatMagicCaster*>` vtables (asked by CombatInventory's evaluate AE 44899 / SE 43666 and pre-loop AE 44868 / SE 43637); the base `CombatInventoryItemPotion` vtable (AE 210899 / SE 548592) is a 16th, not proven instantiated. VR shifts the Actor vtable: bail on `IsVR()`. (Harbinger ch.30) |
-| **4** | `RE::VTABLE_Character[0]` index **`0xE4`** — `UpdateCombat` | steer combat targets | After the original, write **both** `currentCombatTarget` and `combatController->targetHandle`(+prev) under `BSReadLockGuard(combatGroup->lock)`. Re-assert **only when a target already exists**; targets aren't sticky (re-picked every call). See [actor-ai-and-packages.md](actor-ai-and-packages.md) §6. (MFO) |
-| **5** | `CombatMagicCaster::CheckStartCast` index **`0x06`** | *influence* a follower's casting (remove the AI veto; don't insert a cast) | Prefer influence over insertion. **Validate the runtime vtable is a real derived class** — `VTABLE_CombatMagicCasterArmor` is a symbol with no class (index 6 = a different fn → CTD). `CombatMagicCasterRestore` also casts *potions* — gate on `formType == Spell`. (MFO) |
-| **6** | `PlayerCharacter::VTABLE[0]` index **`0x0AD`** — `Actor::Update(float)` | genuine main-thread pump | Drain a mutex-guarded queue once/frame on the main thread, player-only. The correct home for work AddTask can't do (§26 of instance-data). `SKYRIM_REL_VR_VIRTUAL` — bail on VR. (MFO) |
+Trust: PROVEN on AE. No address is used. Papyrus and powerofthree's extender cannot write the counts. Double all vendor gold at kDataLoaded:
 
-## Hook 3 — Leveled-list counts (no address dependency)
+```cpp
+auto* lvli = RE::TESForm::LookupByID<RE::TESLevItem>(formID);
+for (std::uint8_t i = 0; i < lvli->numEntries; ++i)
+    lvli->entries[i].count = static_cast<std::uint16_t>((std::min)(lvli->entries[i].count * 2, 0xFFFF));
+```
 
-There is **no Papyrus/po3 API to write leveled-list counts at runtime** (po3
-only reads them). To change them dynamically on any load order, a native DLL
-rewrites the LVLI entries in memory at `kDataLoaded` (Hook 0 is the vendor-gold
-instance of this). Testing gotcha: after any LVLI change, merchant gold/stock is
-unchanged until the merchant chest **re-rolls on cell reset** — wait 72+ in-game
-hours away from the cell before judging the result.
+When you test: a merchant's stock is unchanged until his chest resets. Stay away from the cell for more than 72 game hours.
 
-> **VR caution for all vtable hooks:** any index above is SSE/AE; the VR runtime
-> shifts vtables. Gate installs on `REL::Module::IsVR()` and refuse, or source a
-> VR-specific index.
+## Dead ends
 
----
-
-## Catalog — combat-AI cast pipeline (1.6.1170 / AE), verified by disassembly
-
-Reversed 2026-09 against the decrypted 1.6.1170 image. RVAs are of that image;
-`AE nnnnn` are Address-Library AE ids. The mechanism these sites belong to is
-documented in [actor-ai-and-packages.md](actor-ai-and-packages.md) §10 — read
-that first, because most of these are only reachable if an **upstream** one
-admitted the candidate. Every one is a `write_vfunc` slot (layout-independent)
-unless the row says otherwise; guard them per
-[hook-site-verification.md](hook-site-verification.md).
-
-### Vtables
-
-| Object | vtable RVA | AE id | notes |
-|---|---|---|---|
-| `CombatMagicItemData` (the per-spell caster-type resolver) | `0x18d5120` | **211955** | **slot 1** = the per-effect classifier `0x81d830` (AE 45321). RTTI `.?AVCombatMagicItemData@@`. Stack-local, one per spell evaluation |
-| the affordability/skill visitor | `0x18d5138` | 211957 | slot 1 = `0x81de80` (AE 45328) — the `minimumSkill` gate |
-| `CombatMagicCasterRestore` | `0x18cc890` | 211142 | `GetCategory` = 1 |
-| `CombatMagicCasterOffensive` | `0x18cc4a0` | — | `GetCategory` = 0 |
-| `CombatInventoryItemMagicT<Magic, Restore>` | `0x18d0570` | 211612 | 23 slots (0x00..0x16) |
-| `CombatInventoryItemMagicT<Magic, Offensive>` | `0x18d0ff0` | — | the twin |
-
-> Two RVAs published elsewhere for the caster vtables (`0x1709eb8` /
-> `0x170adc0`) are **NOT valid on this binary** — do not use them.
-
-### Item vtable slots (all `CombatInventoryItem` subclasses)
-
-| slot | name | notes |
-|---|---|---|
-| `0x0B` | `GetCategory` | Restore/Magic `0x832580` = `return 1`; Offensive `0x8341a0` = `return 0` |
-| `0x0C` | `CalculateScore` | **all 80 magic templates share `0x819aa0` -> `0x819c10`** — one function-level trampoline covers them all. Weapon classes have their own: Melee `0x8183e0`, Ranged `0x8188b0` (helper `0x8189d0`; a bow with no arrows scores 0), Shield `0x818df0`, Torch `0x819480` |
-| `0x0D` | `Clone` | used for per-hand duplication |
-| `0x0E` | `CheckBusy` | `0x819da0` — **not** consulted by the selection loop |
-| `0x0F` | `CheckShouldEquip` | the equip ADMISSION seat. Base magic impl is `return true`; the Restore templates route to the static `0x81f7c0` (AE 45371), which is the vanilla self/foe health gate. Restore<Magic> thunk `0x832650` (AE 46304) |
-| `0x10` | `GetResource` | `0x8199b0` — cannot drop an item (both branches reach AddItem) |
-| `0x15` | `CreateCaster` | Restore/Magic `0x832510` -> caster ctor `0x81f710`. **Virtual only, no direct callers** |
-
-### Caster vtable slots (`CombatMagicCaster` family)
-
-| slot | name | notes |
-|---|---|---|
-| `0x06` | `CheckStartCast` | Restore `0x81f980` (AE 45372); Offensive `0x81e7b0` |
-| `0x07` | `CheckStopCast` | Restore `0x81faf0` (AE 45373) |
-| `0x0A` | `GetMagicTarget` | shared base `0x81e020` (AE 45336) — `kSelf ? attacker : controller.target`. **See the ABI trap in [commonlibsse-ng-traps.md](commonlibsse-ng-traps.md) §6 before hooking this one** |
-| `0x0B` | `NotifyStartCast` | `0x81fc60` |
-| `0x0D` | `SetupAimController` | aim-target override |
-
-### Non-virtual functions and data (trampoline / read sites)
-
-| what | RVA | AE id |
-|---|---|---|
-| `CombatInventory::Init` | `0x80f010` | 44857 |
-| `CombatInventory::Update` | `0x80f380` | 44858 |
-| `CombatInventory::Rebuild` | `0x811030` | 44879 |
-| item factory (form -> `CombatInventoryItem`) | `0x811cc0` | 44882 |
-| per-hand add / clone | `0x811ac0` | — |
-| equipment selector | `0x8134c0` | 44899 |
-| `CombatEquipment::AddItem` | `0x80e490` | — |
-| caster-type row table (23 rows) | `0x20163b0` | 382289 |
-| caster-type row hash map | `0x31ab790` | 405245 |
-| row-table init | `0x81dc90` | 45326 |
-| **category preemption order** `[1,2,4,0,3,5,0,6]` | `0x20162c8` (count at `0x20162f0`) | — |
-| `MagicItem::VisitEffects` (dispatches `visitor->vtable[1]`) | `0x14c780` | — |
-| `Actor::VisitSpells` | — | `RELOCATION_ID(37827, 38781)` |
-| `MagicCaster::CastSpell(spell, target, bool)` | `0x5bb720` | 34401 |
-| the AI's cast-fire helper | `0x89ee30` | 49083 |
-| `CombatBehaviorContextMagic::ctor` (mints the caster) | `0x89eae0` | — |
-| `Actor::SetWantCast` (graph bools) | `0x69c120` | 37950 |
-| `IsCastingSourceReady` | `0x6b91e0` | — |
-| `CombatController::Update` | `0x5589b0` | 33217 |
-| `CombatManager::StartCombat(actor, target)` | `0x83d180` | 46873 |
-| `CombatManager::StartCombat(actor, group)` | `0x83d2c0` | 46874 |
-
-### `Actor::StartCombat` — a 3-argument ABI
-
-`0x6b6930`, **AE 38561 / SE 37608**:
-`bool StartCombat(Actor* this, Actor* target /*nullable*/, CombatGroup* group /*nullable*/)`.
-**R8 is dereferenced when non-null**, so a two-argument call passes garbage and
-crashes. Semantics and refusal conditions:
-[actor-ai-and-packages.md](actor-ai-and-packages.md) §11.
-
-### Combat behaviour tree
-
-`VTABLE_CombatBehaviorTreeNode` (AE 212199) plus ~70
-`VTABLE_CombatBehaviorTreeNodeObject_*` leaves already carry Address-Library ids
-in CommonLibSSE-NG's `Offsets_VTABLE.h`, but **no C++ class exists** for them in
-the pinned tree — you must declare the vtable slots yourself. Slot `0x02` is
-`act()` ("enter") and slot `0x03` is `pop()`.
-
-> **Deny a leaf in PAIRS or corrupt the game.** `act()` PUSHES per-thread state on
-> the behaviour thread's data stack and the runner calls that SAME node's `pop()`
-> immediately after; `pop()` removes exactly what its own `act()` pushed. Push
-> sizes differ per leaf (4 for most, 0xC for the cast/ranged leaves, 0x18/0x30 for
-> others; the context-creation nodes push 0x30). Substituting a foreign `act()`
-> whose push size differs from the node's own `pop()` drifts the stack and
-> eventually crashes far away, in an interrupt unwind, with a garbage current
-> node. The safe substitution is to run `CombatBehaviorForceFail`'s **own**
-> compiled `act()` and `pop()` (4/4) as a pair — never a hand-rolled `SetFailed`,
-> never `act()` alone. This was a months-live CTD.
+| tried | why not |
+|---|---|
+| vtable addresses 0x1709EB8 / 0x170ADC0 for the magic casters, published elsewhere | not valid on 1.6.1170 |
+| "do not hook the standard target selector" (older note here) | the score call in it is the best site there is: [combat-target-selection.md](combat-target-selection.md) |
+| "slot 0x0F cannot be hooked on weapon items" | CommonLib has no class for them, but the vtables have ids |
+| hooking the rescore function AE 0x811A10 | nothing calls it |
+| `CastSpellImmediate` blocked through CheckCast or CheckStartCast | it asks neither |

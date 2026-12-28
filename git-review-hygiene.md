@@ -34,7 +34,7 @@ APMF:
 
 | Prefix | For |
 |---|---|
-| `feat/` | a new behaviour (`feat/mfo-shed-fists-rule`) |
+| `feat/` | a new behavior (`feat/mfo-shed-fists-rule`) |
 | `fix/` | a bug fix (`fix/mfo-summon-no-fanout`) |
 | `hotfix/vX.Y.Z` | a fix cut against an already released line |
 | `build/` | build system or dependency changes (`build/commonlib-mit-fork`) |
@@ -80,6 +80,20 @@ output verbatim into the review or the merge note.
 Why `--name-status` and not only `--stat`: a new `.cpp` in a repo whose CMake
 globs its sources (APMF) shows no `CMakeLists.txt` change, so a whole new
 module can hide in a diffstat that looks small.
+
+## Merging without surprises
+
+Each of these happened (PROVEN):
+
+- **Before you commit a merge:** `git diff --name-only --diff-filter=U` is empty and `git grep -n '^<<<<<<< '` finds nothing. Conflict markers were once committed in a
+  document.
+- **`cd dir || exit 1` in every script.** A failed `cd` ran git in the wrong repository.
+- **Judge a branch with three dots,** `git diff --name-status main...branch`. Two dots also list everything main gained since.
+
+## A patch for somebody else's project
+
+Read its contribution rules before you prepare anything. WineHQ refuses code written by a language model, and Valve's Proton and Wine follow "upstream first"; GE-Proton has no such rule
+(disclose it anyway). State of 2026-12-21, READ.
 
 ## Comment-only commits
 

@@ -1,12 +1,23 @@
-# Pillar 1 — ESP/ESL from Python, no xEdit or CK
+# ESP/ESL from Python, no xEdit or CK
 
 You do not need xEdit or the Creation Kit to author a plugin. A plugin file is
 just nested records; you can emit the bytes directly from Python. MRO's
 `MRO_GenerateESP.py` builds a complete ESL-flagged ESP (TES4 header, GMST, GLOB,
 FLST, PERK, MGEF, SPEL, QUST with VMAD script bindings) this way.
 
-Reference: `../Requiem-modification/MRO_GenerateESP.py` and
-`../Requiem-modification/docs/MANUAL_MOD_CREATION_GUIDE.md`.
+Reference: `MRO_GenerateESP.py` and `docs/MANUAL_MOD_CREATION_GUIDE.md` in github.com/marthofdoom/MRO.
+
+**Only want to read records?** Don't write a parser:
+
+| Question | Tool |
+|---|---|
+| what is in this one plugin | [tools/esp_query.py](tools/esp_query.py) (`masters`, `grouplist`, `find`, `byedid`) |
+| who wins this record in my load order | [tools/lodebug](tools/lodebug/README.md) `record`, `grep-records` |
+| decoded view of a generated plugin | `tools/esp_inspect.py` in github.com/marthofdoom/MFO (see the procedure below) |
+| Starfield records | the public skill [game-data](https://github.com/marthofdoom/claude-modding-skills) |
+| navmesh, both games | [navmesh-format.md](navmesh-format.md) |
+
+Skill trees have a page of their own: [perk-trees-avif.md](perk-trees-avif.md).
 
 ## Record model in ~30 lines
 
@@ -77,11 +88,7 @@ A FAIL here is guaranteed runtime breakage. Run it after every generator or
 script-property change. (MRO's audit reads a fixed path
 `MRO-nofomod/MRO.esp` — parameterize this in a new project.)
 
-## Machine-specific bits to parameterize
-
-- `dump_record.py` hardcodes `.../Stock Game/Data/Skyrim.esm`.
-- `audit_esp.py` hardcodes the ESP/scripts paths.
-Lift the parsing logic; inject paths.
+`dump_record.py` and MRO's `audit_esp.py` have their paths written into them: take the parsing logic and pass the paths in.
 
 ## More record types (beyond the MRO originals)
 

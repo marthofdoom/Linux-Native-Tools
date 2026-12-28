@@ -9,14 +9,13 @@
   HARD     could not be classified: the methods tried are listed and the row is handed back.
 """
 import re, os, glob, collections, sys
-sys.path.insert(0, '/mnt/gaming/modlists/Projects/Linux-Native-Tools/tools/steamstub-rtti')
-import addrlib
-
-LIBDIR = '/mnt/gaming/modlists/Tuxborn/mods/Address Library for SKSE Plugins/SKSE/Plugins/'
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', 'steamstub-rtti')]
+import addrlib, lnt_env
 
 def load_libs():
     libs = {}
-    for n in sorted(glob.glob(LIBDIR + 'versionlib-1-6-*.bin')):
+    for n in sorted(glob.glob(os.path.join(lnt_env.addrlib_dir(), 'versionlib-1-6-*.bin'))):
         k = os.path.basename(n)[len('versionlib-'):-4]
         if k == '1-6-1170-0-1': continue
         libs[k] = addrlib.DB(n)

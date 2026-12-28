@@ -11,13 +11,10 @@ Rows: spec.json rows whose construct is `kPathsSE {...}` (EquipSink.Path.*).  St
 Writes se-seats-1.7.104.csv.
 """
 import sys, os, re, json, csv, collections, argparse, time, difflib
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-sys.path.insert(0, '/mnt/gaming/modlists/Projects/Linux-Native-Tools/tools/steamstub-rtti')
-import idmap, addrlib, pe_index
-from idmap import Side, Mapper, hx, AE_EXE, V17_EXE, AE_LIB_DEFAULT, analyze
-
-SE_EXE = '/mnt/gaming/modlists/Projects/marth-follower-overhaul/binaries/1.5.97/SkyrimSE.unpacked.exe'
-SPEC = '/mnt/gaming/modlists/Projects/ai-package-management-framework/tools/verified_addresses/spec.json'
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, '..'), os.path.join(HERE, '..', 'steamstub-rtti')]
+import idmap, addrlib, pe_index, lnt_env
+from idmap import Side, Mapper, hx, ae_exe, v17_exe, analyze
 
 class EmptyLib:
     map = {}
@@ -38,8 +35,9 @@ def scan(side, sig):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out-dir', required=True); ap.add_argument('--idmap-csv', required=True)
-    ap.add_argument('--cache', required=True); ap.add_argument('--ae-lib', default=AE_LIB_DEFAULT)
-    a = ap.parse_args(); log = lambda *x: print(*x, flush=True); t0 = time.time()
+    ap.add_argument('--cache', required=True); ap.add_argument('--ae-lib', default=None, help='versionlib-1-6-1170-0.bin (default: $ADDRLIB_AE)')
+    a = ap.parse_args(); a.ae_lib = a.ae_lib or lnt_env.addrlib_ae(); SE_EXE = lnt_env.game_exe('1.5.97')
+    SPEC = os.path.join(lnt_env.apmf_dir(), 'tools', 'verified_addresses', 'spec.json'); log = lambda *x: print(*x, flush=True); t0 = time.time()
     spec = json.load(open(SPEC))['rows']
     se_rows = [r for r in spec if r['seat'].startswith('EquipSink.Path.') and r['construct'].startswith('kPathsSE')]
     ae_rows = [r for r in spec if r['seat'].startswith('EquipSink.Path.') and r['construct'].startswith('kPathsAE')]
@@ -47,8 +45,8 @@ def main():
     lib = addrlib.DB(a.ae_lib); assert lib.id2rva(38048) == 0x6A35F0
     pe_index.load_or_build(SE_EXE, os.path.join(a.cache, 'se.funcs.pkl'), log)
     se = Side('se', SE_EXE, os.path.join(a.cache, 'se.funcs.pkl'))
-    ae = Side('ae', AE_EXE, os.path.join(a.cache, 'ae.funcs.pkl'))
-    v17 = Side('v17', V17_EXE, os.path.join(a.cache, 'v17.funcs.pkl'))
+    ae = Side('ae', ae_exe(), os.path.join(a.cache, 'ae.funcs.pkl'))
+    v17 = Side('v17', v17_exe(), os.path.join(a.cache, 'v17.funcs.pkl'))
     log('indexed %.0fs' % (time.time() - t0))
     # ---- 1. SE locations by signature
     se_loc = {}

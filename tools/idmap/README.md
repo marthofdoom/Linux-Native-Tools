@@ -1,12 +1,15 @@
 # idmap -- own id -> RVA table for SkyrimSE 1.7.104, by disassembly
 
-Purpose: we do NOT use the Nexus Address Library for 1.7.104 (marth, 2026-10-04: "we are forking our own addresslib").
-Every Address Library id our builds use (AE column = the 1.6.1170 ids) is mapped from the 1.6.1170 RVA to the 1.7.104
-binary using only our own copies of both executables. There is no 1.7.104 install to field-test on, so each mapping carries
-its own evidence and a crosscheck.
+Purpose: there is no Address Library file that CommonLibSSE-NG 3.7.0 can read for 1.7.104, so the CommonLib fork carries its own id
+table. Every Address Library id our builds use (AE column = the 1.6.1170 ids) is mapped from the 1.6.1170 RVA to the 1.7.104
+binary using only our own copies of both executables. There was no 1.7.104 install to test on when this was made, so each mapping carries its own evidence and
+a crosscheck.
+
+**Result:** the mapped ids went into the [CommonLib fork](../../commonlib-mit-fork.md) as id table revision 5: 17,792 records, 16,543 mapped, 1,249 known
+absent (READ). What else changed between the builds is in [porting-between-runtimes.md](../../porting-between-runtimes.md).
 
 Clean room: alandtse CommonLibSSE-NG 7.x and its 1.7.99 fixture are NOT inputs. Symbol tables come from our MIT fork
-(`_commonlib/mit-3.7-fork`, branch `mit-3.7`). The only address data read is the 1.6.1170.0 Address Library
+(github.com/marthofdoom/CommonLibSSE-NG, branch `main`; the runs described here used the older branch `mit-3.7` at `fde0f3ae`). The only address data read is the 1.6.1170.0 Address Library
 (`versionlib-1-6-1170-0.bin`, NOT `-0-1`; the tool asserts id 38048 = 0x6A35F0) and the two executables.
 
 ## Files
@@ -25,6 +28,10 @@ Clean room: alandtse CommonLibSSE-NG 7.x and its 1.7.99 fixture are NOT inputs. 
 - `se_bridge.py`    locates seats that only have 1.5.97 ids (APMF `EquipSink.Path.*`) in the 1.6.1170 and 1.7.104 images, starting from the 1.5.97 binary.
 - `run.sh`          reproduces everything (about 8 minutes, one process; the full-fork run is `run-fork-full.sh`).
 
+Setup: `IDMAP_OUT` is the output folder; the inputs come from `ADDRLIB_AE`, `RTTI_BINARIES_DIR`, `COMMONLIB_FORK_DIR`, `MFO_DIR` and
+`APMF_DIR` (see [lnt_env.py](../lnt_env.py)). A missing one is named in the error message.
+Since the paths became settings, `idmap.py` and `se_bridge.py` have not had a full run.
+
 ## Method ladder (first that holds wins)
 1. EXACT       RTTI by exact mangled name (vtables are matched by class name PLUS the base-class subobject name found through
                the ClassHierarchyDescriptor displacement, never by raw this-offset, because 1.7.104 adds a base to
@@ -40,7 +47,7 @@ Clean room: alandtse CommonLibSSE-NG 7.x and its 1.7.99 fixture are NOT inputs. 
                mapped functions that read the global at the same offset/ordinal agree on one target, same section),
                `thunk` (5-byte jmp stub, exactly one E9 stub per image), vtable-slot partner of an RTTI-exact pair.
 4. UNRESOLVED  anything weaker, or a candidate whose crosscheck failed (the candidate is named in `evidence`).
-Section/neighbour-delta is printed as `neighbour-delta hint` only and never decides anything.
+Section/neighbor-delta is printed as `neighbour-delta hint` only and never decides anything.
 
 ## Methods added for the full-fork run (2026-10-04)
 Every accepted row still needs a unique hit plus a passing crosscheck. Nothing below weakens that; each method is measured by a self-test.
@@ -108,7 +115,7 @@ vtable class hierarchy is identical (or only grows, flagged `LAYOUT CHANGE`). `n
 2. Self-test (`selftest-1.7.104.md`): AE functions that sit in RTTI-exact vtable pairs with equal slot counts form an
    independent truth set (slot i <-> slot i). The resolver is run on non-anchor ones with the slot check disabled.
 
-## Outputs (in `_research/1.7.104-idmap/`)
+## Outputs (in `$IDMAP_OUT`)
 `idmap-1.7.104.csv` columns: id, kind, scope (ours / cl / cl+ours / infra), name_use_site, rva_1_6_1170, rva_1_7_104,
 confidence, method, evidence, crosscheck. `summary-1.7.104.md` has the counts, layout flags, mismatches and the unresolved
 list. `ids.json` is the input list; `cache/` holds the function indexes.
@@ -124,3 +131,36 @@ list. `ids.json` is the input list; `cache/` holds the function indexes.
   already proves a layout moved (PlayerCharacter gains `BSTEventSink<BSSystemEvent>` on 1.7.104).
 - Leaf functions without `.pdata` are handled by raw scan and library starts; ones lacking unique bytes AND identical callers
   stay UNRESOLVED.
+
+# What the comparisons found
+
+READ (executables and libraries compared). Member layouts and the method for a single address are in
+[porting-between-runtimes.md](../../porting-between-runtimes.md).
+
+## 1.6.1130 and later: six ids were renumbered
+
+The old ids exist in the libraries 1.6.317 to 1.6.659 only.
+
+| Function | Old id | New id |
+|---|---|---|
+| GetCachedString | 69188 | 443410 |
+| Set_CStr | 11044 | 439876 |
+| SelectedRef | 405935 | 504099 |
+| CompileAndRun | 21890 | 441582 |
+| BSScaleformExternalTexture::ReleaseTexture | 82317 | 443440 |
+| InventoryChanges::RemoveAllItems | 16118 | 441567 |
+
+## 1.7.104 against 1.6.1170: numbers that changed besides addresses
+
+| Thing | 1.6.1170 | 1.7.104 |
+|---|---|---|
+| `UI_MESSAGE_TYPE::kChatterEvent` | 13 | 14 (13 is new, handled by MarketplaceMenu) |
+| input device slots | 4, virtual keyboard in slot 3 | 6, virtual keyboard in slot 5 |
+| BSInputEventQueue | 6 kinds of events | 9 kinds |
+| `TESFile::SeekNextForm` (13979) and its helpers 13980, 13981 | 2 arguments | one extra bool, pass false |
+| virtuals of `PlayerInputHandler` and `MenuEventHandler` from slot 2 | n | n + 2 |
+| virtuals of the inner helper of `BGSSaveLoadManager` | n | n + 6 |
+| PACKAGE_PROCEDURE_TYPE | | unchanged |
+
+The RTTI base arrays of every class were compared (8,557 classes in 1.6.1170, 8,636 in 1.7.104). Five hierarchies differ, and only two really change a
+layout: `PlayerCharacter` (its own fields +8) and `SkyrimVM` (+0x10).

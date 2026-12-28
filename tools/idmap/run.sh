@@ -1,16 +1,20 @@
 #!/bin/sh
-# Reproduce the 1.7.104 id map. One process, pinned to cores 0-7, low priority. Needs >=16 GB free, capstone, pefile, numpy.
+# Reproduce the 1.7.104 id map. One process, low priority. Needs >=16 GB free, capstone, pefile, numpy.
+# usage: IDMAP_OUT=<output folder> run.sh     paths: ADDRLIB_AE, RTTI_BINARIES_DIR, COMMONLIB_FORK_DIR, MFO_DIR, APMF_DIR (see ../lnt_env.py)
+# RUN is the prefix of the heavy steps, for example RUN="taskset -c 0-7 nice -n 10".
 set -e
-OUT=/mnt/gaming/modlists/Projects/_research/1.7.104-idmap
-HERE=$(dirname "$0")
+OUT=${IDMAP_OUT:?set IDMAP_OUT to the folder for the results}
+RUN=${RUN:-nice -n 10}
+HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT/cache"
 python3 "$HERE/collect_ids.py" -o "$OUT/ids.json"
 # build the per-binary function indexes once (about 3 minutes each, cached)
-taskset -c 0-7 nice -n 10 python3 - <<PY
-import sys; sys.path.insert(0, "$HERE")
-import pe_index
-B='/mnt/gaming/modlists/Projects/marth-follower-overhaul/binaries/'
-for n,p in (('ae',B+'1.6.1170/SkyrimSE.unpacked.exe'),('v17',B+'1.7.104/SkyrimSE.exe')):
-    pe_index.load_or_build(p,"$OUT/cache/"+n+".funcs.pkl",print)
+$RUN python3 - "$HERE" "$OUT/cache" <<'PY'
+import os, sys
+here, cache = sys.argv[1:3]
+sys.path[:0] = [here, os.path.join(here, '..')]
+import lnt_env, pe_index
+for n, ver in (('ae', '1.6.1170'), ('v17', '1.7.104')):
+    pe_index.load_or_build(lnt_env.game_exe(ver), os.path.join(cache, n + '.funcs.pkl'), print)
 PY
-taskset -c 0-7 nice -n 10 python3 "$HERE/idmap.py" --ids "$OUT/ids.json" --out-dir "$OUT" | tee "$OUT/run.log"
+$RUN python3 "$HERE/idmap.py" --ids "$OUT/ids.json" --out-dir "$OUT" | tee "$OUT/run.log"

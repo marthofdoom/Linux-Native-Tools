@@ -8,3 +8,6 @@ __pycache__/
 # editor / OS
 *.swp
 .DS_Store
+
+# caches made from an Address Library file or a game exe: never commit them
+*.pkl

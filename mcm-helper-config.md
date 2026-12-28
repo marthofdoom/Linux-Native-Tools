@@ -32,23 +32,47 @@ nothing.
 | enum choices go in `valueOptions.options` (optional `shortNames`) | a top-level `enumOptions` is invalid |
 | an enum's `defaultValue` is an index inside `options` | out of range draws a broken control |
 | `sourceType` matches the key prefix (`b` Bool, `i` Int, `f` Float) | MFO convention, enforced by `audit_mcm.py`, so the DLL's parser and the control agree on the type |
-| ship `MCM/Config/<mod>/settings.ini` with every key | MCM Helper **registers** settings from this file. Without it a key added in an update never registers on an existing install and draws as a dead checkbox (MFO #55) |
+| ship `MCM/Config/<mod>/settings.ini` with every key | without it a key added in an update never registers on an existing install and draws as a dead checkbox (PROVEN). Why is not settled, see [below](#open-question-where-a-setting-is-registered) |
+| an enum's key is declared in the settings INI | PROVEN |
+| a version text is a literal written into config.json at build time | a text control filled by ModSettingString, `OnConfigOpen` and a native function showed blank (PROVEN) |
+| the config folder is named like the FILE STEM of the plugin that owns the quest, and the quest carries an empty subclass script of your own, not `MCM_ConfigBase` itself | MCM Helper never scans `Data/MCM/Config`: it goes through the registered quests. No quest means no page and no error line (PROVEN; read in the source of 1.6.2) |
 | a key that changes meaning gets a new name | MCM Helper keeps the old value per key name forever (§19) |
 
 **Where values live.** `ModSettingBool/Int/Float` persist to
 `Data/MCM/Settings/<mod>.ini`. Under MO2 the live copy is in `overwrite/`, and
 it shadows the seed copy the mod ships. A key missing from that live file reads
-as OFF or zero, so MFO's DLL appends missing keys with defaults at
-`kInputLoaded` (before MCM Helper reads them). `GlobalValue` controls bind a
+as OFF or zero and does not fall back to `defaultValue`, so MFO's DLL appends missing keys with defaults at
+`kInputLoaded` (before MCM Helper reads them). Values are cached on load: an edit of the file while the game runs shows only after a reload. `GlobalValue` controls bind a
 `GLOB` record by `"sourceForm": "<Plugin>|0xLOCALID"` and need no INI at all.
 MFO's progression add-on uses that.
 
+## Open question: where a setting is registered
+
+Two readings, both CLAIMED: MCM Helper registers from `MCM/Config/<mod>/settings.ini` at plugin load, or from the USER store `MCM/Settings/<mod>.ini` at its own kDataLoaded. The
+test that would settle it: a key that is present in only one of the two, on a first load.
+
+Until then fill both, but not by shipping the user store in an update:
+
+- `MCM/Config/<mod>/settings.ini` holds every key and is always shipped.
+- The user store belongs to the player. A release zip that contains `MCM/Settings/<mod>.ini` overwrites the settings of everybody whose copy lies in the mod folder
+  (PROVEN; MAO's release refuses it). MFO does ship a filled seed copy for the first install, which MO2's `overwrite/` hides later. If you ship none, let the DLL append missing keys with their
+  defaults before MCM Helper reads: append only, never touch existing lines.
+
+## Reading the settings in the plugin
+
+- MCM Helper writes a UTF-8 BOM. Strip it before you parse.
+- On a value that does not parse, warn and keep the default: the silent 0.0 of `strtof` switches features off.
+- Reset to the defaults, then parse, so that a missing key returns to its default.
+
 ## Validate before shipping
 
-**MFO:** `tools/audit_mcm.py` checks the five places a ModSetting is wired
-(config.json, the defaults `settings.ini`, the seed `MCM/Settings/MFO.ini`, and
-`native/Config.cpp`'s default table and parse switch), type-aware default
-agreement, `minMcmVersion`, enum ranges and orphan keys.
+`tools/mcmdump.py --validate` in [MCM-Editor](https://github.com/marthofdoom/MCM-Editor) finds: no id, a duplicate id, min >= max, an empty enum, `groupCondition` without
+`groupControl`, an unresolved `$TOKEN`. `tools/mcmbuild.py` there builds a `config.json` from a short spec; `"global": "Mod.esp|0x80E"` becomes a GlobalValue control.
+
+**MFO:** a ModSetting is wired in seven places: config.json, the defaults
+`settings.ini`, the seed user store, the self-heal table, the reader, the reset and
+the global. `tools/audit_mcm.py` checks the first five (the compiler finds a missing
+global, the reset is not checked), type-aware default agreement, `minMcmVersion`, enum ranges and orphan keys.
 ```bash
 python3 tools/audit_mcm.py                                              # MFO's ModSetting menu
 python3 tools/audit_mcm.py out/MCM/Config/MFO_Progression/config.json   # a GlobalValue menu
@@ -73,7 +97,7 @@ MCM Helper version.
 
 ## Verify in game
 
-1. **Full restart.** MCM Helper scans configs at launch only.
+1. **Full restart.** MCM Helper registers configs at launch only.
 2. `Data/MCM/Settings/<modName>.ini` appears (in MO2's `overwrite/`). No file
    means the config was rejected.
 3. `MCMHelper.log` (in the Proton prefix's
@@ -81,5 +105,7 @@ MCM Helper version.
    [deploy-and-logs.md](deploy-and-logs.md#read-logs)) reports
    `Registered N mod configs`. One short of the folder count means one was
    rejected.
-4. A menu that is registered but missing from SkyUI's list: in the console,
-   `setstage SKI_ConfigManagerInstance 1` forces a rescan.
+4. A menu that is missing from SkyUI's list altogether: in the console,
+   `setstage SKI_ConfigManagerInstance 1` makes the config manager look for menus again.
+   It does not refresh the title or pages of a menu that is already registered
+   ([what does](papyrus-on-linux.md#an-mcm-shows-its-old-title-or-tabs-on-an-existing-save)).

@@ -1,6 +1,6 @@
 # STUB — Linux-native Perk Tree Editor (GUI)
 
-Status: **not started** — design stub. Goal: author and edit Skyrim perk trees
+Status: **not started**, a design stub. Generators of perk trees from Python exist, a visual editor does not. Goal: author and edit Skyrim perk trees
 visually on Linux, emitting a valid ESP, without the Creation Kit.
 
 ## Why
@@ -38,6 +38,5 @@ records we can already emit from Python ([../esp-without-xedit.md](../esp-withou
   4` in-game, and diff against a vanilla twin when it doesn't.
 
 ## Open questions
-- AVIF node-position subrecord layout: dump several vanilla skill trees and map
-  the coordinate fields before building the canvas.
+- The AVIF layout is known: [../perk-trees-avif.md](../perk-trees-avif.md).
 - Condition (CTDA) editing UI is the hard part — start read-only, edit later.

@@ -12,7 +12,8 @@ Build and CI verification are in
 - **Immutable.** `releases/vX.Y.Z/` and tag `vX.Y.Z` are never overwritten or
   deleted. A bad build gets a new version, and the old one is recorded as
   withdrawn in the changelog.
-- **The DLL comes from CI, never a local build.**
+- **The DLL comes from CI, never a local build.** (A [local build](native-dll-via-github-actions.md#procedure-local-build-with-msvc-under-wine)
+  is the gate for merging, not what ships.)
 - **The changelog entry exists before the cut.** MFO and APMF refuse to run
   without a `## vX.Y.Z` heading in `CHANGELOG.md`.
 - **The zip root is the virtual `Data/` folder**, so MO2 installs it with no

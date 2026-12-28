@@ -5,17 +5,18 @@ Sources:
   ours   : id constructs in MFO/APMF native/ (RelocationID / REL::ID / VariantID / VTABLE_ / RTTI_ / Offset:: names)
            plus hand-listed APMF table ids/RVA literals (EquipSink site/path tables, AiCastSeats RVAs)
   cl     : CommonLib-internal ids reached by name-match + transitive closure over the fork's src/ and inline
-           include/RE bodies (same method as _commonlib/fork-plan-2026-09-23/clids.py, pointed at the FORK)
+           include/RE bodies
   infra  : always-reached CommonLib ids (MemoryManager, BSFixedString, RTDynamicCast, logger)
 Output: ids.json  (list of {key, kind, ae_id|ae_rva, scope, uses[]})
 Symbol tables come from the fork checkout (mit-3.7 tip), never from alandtse.
 """
 import re, os, sys, json, collections, argparse
 
-P = '/mnt/gaming/modlists/Projects'
-FORK = P + '/_commonlib/mit-3.7-fork'
-MFO = P + '/marth-follower-overhaul/native'
-APMF = P + '/ai-package-management-framework/native'
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import lnt_env   # paths come from the environment: COMMONLIB_FORK_DIR, MFO_DIR, APMF_DIR
+FORK = lnt_env.fork_dir()
+MFO = os.path.join(lnt_env.mfo_dir(), 'native')
+APMF = os.path.join(lnt_env.apmf_dir(), 'native')
 tok = re.compile(r'\b[A-Za-z_]\w*\b')
 
 # ---------- fork symbol tables ----------

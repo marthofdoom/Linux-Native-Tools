@@ -1,7 +1,7 @@
 # SkyUI MCM Editor, direct .pex patching (GUI)
 
 Status: **first iteration shipped** — https://github.com/marthofdoom/MCM-Editor
-(local: `../MCM-Editor/`). Goal: edit a SkyUI MCM (title, pages, row labels,
+Goal: edit a SkyUI MCM (title, pages, row labels,
 slider ranges, info text) on Linux via a GUI that **patches the compiled `.pex`
 directly**, skipping the psc→wine-compile round-trip for simple text/layout
 tweaks.
@@ -22,9 +22,10 @@ Concretely, the repo saved the trial-and-error that would otherwise dominate:
   identical` over the **51,564** real `.pex` in the local modlists. That is the
   parser's correctness proof — it passed 51,564/51,564 — and it caught format
   mistakes far faster than reading a spec would have.
-- The pillar-2 doc's SkyUI caching gotcha (`setstage SKI_ConfigManagerInstance
-  1`, cold-load, per-save `ModName`/`Pages`) was lifted verbatim into the
-  tool's apply-help text — no in-game rediscovery needed.
+- The SkyUI caching gotcha (cold load, `ModName`/`Pages` kept per save) went
+  straight into the tool's apply-help text. That text also gave the advice to run
+  `setstage SKI_ConfigManagerInstance 1`, which was **wrong**: it does not refresh
+  title or tabs ([what does](../papyrus-on-linux.md#an-mcm-shows-its-old-title-or-tabs-on-an-existing-save)).
 - The ASCII-only rule carried over directly as an input guard.
 
 What still had to be *derived* (docs got us to the doorstep, not through it):
@@ -58,6 +59,15 @@ The translation-token prevalence, the legacy-vs-MCM-Helper split, and the
 page-name `cmp_eq` signal were all read off the 50k-file local corpus rather
 than guessed, and the pex round-trip stayed 51,564/51,564 through the changes.
 
+Known limits and facts (PROVEN unless marked):
+
+- `.pex` of Skyrim: magic `FA57C0DE`, big endian. Fallout 4 and later: `DEC057FA`, little endian.
+- Page names are string literals that the bytecode compares (`cmp_eq`, opcode 15): changing the table entry changes both sides. Identifiers (properties, states,
+  functions) must not be renamed.
+- The order of options in a script-driven menu is bytecode in `OnPageReset`: text patching cannot rearrange it. Menus of MCM Helper (JSON) can be.
+- Most menus (about 80 % in the test lists) use `$TOKEN` text from `Interface/Translations/*_english.txt` (UTF-16); the tool resolves it.
+- Trap: saving writes the real mod file. Work on a copy.
+
 ## Why "edit pex directly"
 The `.pex` format keeps a **plaintext string table** — you can see every label,
 page name, and ModName with `grep -a`. Many MCM edits (rename a page, fix casing,
@@ -65,14 +75,15 @@ change a row label, tweak an info string, adjust a slider's min/max/step
 literal) are just string/constant swaps. Patching the pex avoids needing the
 Papyrus compiler for those, and makes a GUI feasible.
 
-Full logic changes (new options, new handlers) still need pillar-2 compilation —
+Full logic changes (new options, new handlers) still need [compiling](../papyrus-on-linux.md) —
 this tool is for the text/layout layer, not rewriting `OnOptionSelect`.
 
 ## What we already know about .pex (from MRO work)
 - The string table is plaintext and greppable; SkyUI reads `ModName` + the
   `Pages` array from `OnConfigInit`.
-- **SkyUI caches `ModName`/`Pages` per save**; after patching, the game needs a
-  cold load + `setstage SKI_ConfigManagerInstance 1` to re-register title/tabs.
+- **SkyUI caches `ModName`/`Pages` per save**; after patching, an existing save
+  keeps the old title and tabs unless the script assigns them in `OnConfigOpen()`
+  (`setstage SKI_ConfigManagerInstance 1` does not help).
   Rendered rows regenerate on page open. Document this in the tool's "apply"
   help text so users aren't confused by stale UI.
 
@@ -98,6 +109,6 @@ this tool is for the text/layout layer, not rewriting `OnOptionSelect`.
 - Constants like slider ranges may be encoded in function bytecode, not the
   string table — those are harder than label swaps; scope the MVP to string-table
   edits first.
-- ASCII only for any new strings (same rule as pillar 2).
+- ASCII only for any new strings (same rule as for all Papyrus).
 - Never change a script's name/Properties this way — that desyncs the VMAD
   bindings in the ESP (`audit_esp.py` would catch it).

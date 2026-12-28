@@ -54,15 +54,19 @@ class DB:
         if i < 0: return None
         b = self.offs[i]; return self.rev[b], b
 
-AE = os.environ.get('ADDRLIB_AE', '/mnt/gaming/modlists/Projects/custom-modlist/vfs/Default/Data/SKSE/Plugins/versionlib-1-6-1170-0.bin')
-SE = os.environ.get('ADDRLIB_SE', '/mnt/gaming/modlists/Projects/custom-modlist/vfs/Default/Data/SKSE/Plugins/version-1-5-97-0.bin')
-
 if __name__ == '__main__':
-    for p in (AE, SE):
-        db = DB(p); print(p.split('/')[-1], 'format', db.format, 'version', db.version, 'ids', len(db.map))
-    ae = DB(AE); se = DB(SE)
-    print('vectors: AE 38894 ->', hex(ae.id2rva(38894)), '(expect 0x6c9820) ; SE 37938 ->', hex(se.id2rva(37938)), '(expect 0x637a80)')
-    for a in sys.argv[1:]:
-        k, v = a.split(':'); db = ae if k == 'ae' else se
+    # usage: addrlib.py ae:<id> se:<id> ae:0x<rva> ...   needs ADDRLIB_AE and/or ADDRLIB_SE (see ../lnt_env.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+    import lnt_env
+    args = [a.split(':') for a in sys.argv[1:]]
+    if not args or any(len(a) != 2 or a[0] not in ('ae', 'se') for a in args): raise SystemExit('usage: addrlib.py ae:<id> se:<id> ae:0x<rva> ...')
+    check = {'ae': (lnt_env.addrlib_ae, 38048, 0x6A35F0), 'se': (lnt_env.addrlib_se, 37938, 0x637A80)}
+    dbs = {}
+    for k in sorted({a[0] for a in args}):
+        path, i, want = check[k]; p = path(); db = dbs[k] = DB(p); got = db.id2rva(i)
+        print(os.path.basename(p), 'format', db.format, 'version', db.version, 'ids', len(db.map))
+        if got != want: print('WRONG FILE: id %d gives %s, expected %#x' % (i, hex(got) if got else None, want), file=sys.stderr)
+    for k, v in args:
+        db = dbs[k]
         if v.startswith('0x'): print(k, v, '-> ids', db.rva2id(int(v, 16)), 'containing', db.containing(int(v, 16)))
         else: print(k, 'id', v, '->', hex(db.id2rva(int(v))) if db.id2rva(int(v)) is not None else None)

@@ -1,12 +1,15 @@
-# Pillar 3 — Building a CommonLibSSE-NG SKSE DLL from Linux
+# Building a CommonLibSSE-NG SKSE DLL from Linux
 
-CommonLibSSE-NG plugins need MSVC + vcpkg. Cross-compiling from Linux
-(msvc-wine, clang-cl) is possible but fragile. The **proven** path is: keep the
-source on Linux, let **GitHub Actions build it on a Windows runner**, download
-the artifact, deploy. You never touch Windows; a `git push` is the build button.
+Keep the source on Linux and never touch Windows. Two roads, used together:
 
-Reference: `../Requiem-modification/.github/workflows/native.yml` and
-`../Requiem-modification/native/`.
+- **Local build:** Microsoft's own compiler under Wine (`msvc-wine`). The first gate: seconds to minutes, no push needed.
+  See [Local build](#procedure-local-build-with-msvc-under-wine).
+- **GitHub Actions on a Windows runner:** a `git push` is the build button. What players get comes from here, because anybody can trace it.
+
+Policy in these mods: merge on a local green build of the exact commit; **what ships is the CI build of the merged commit.** A diagnostic
+build for one's own machine may come from the local build (keep the DLL's checksum and the PDB).
+
+Reference: `native.yml` and `native/` in github.com/marthofdoom/MFO.
 
 ## Repo layout (everything under `native/`)
 
@@ -17,7 +20,7 @@ native/
   CMakeLists.txt              # add_commonlibsse_plugin(...)
   CMakePresets.json           # Ninja + cl.exe + static-md triplet, C++23
   vcpkg.json                  # deps: commonlibsse-ng
-  vcpkg-configuration.json    # pins vcpkg baseline + colorglass registry
+  vcpkg-configuration.json    # pins vcpkg baseline + the CommonLib registry
 ```
 
 ### CMakeLists.txt (the whole thing)
@@ -30,20 +33,23 @@ target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
 target_precompile_headers(${PROJECT_NAME} PRIVATE PCH.h)
 ```
 
-### vcpkg-configuration.json — the key to it building at all
-CommonLibSSE-NG is **not in the default vcpkg registry**. Pull it from the
-colorglass registry with pinned baselines (bump deliberately, never float):
+### vcpkg-configuration.json -- the key to it building at all
+CommonLibSSE-NG is **not in the default vcpkg registry**. Send that one package to a registry that has it, with pinned baselines (bump
+deliberately, never float):
 ```json
 {
   "default-registry": { "kind": "git",
     "repository": "https://github.com/microsoft/vcpkg.git",
     "baseline": "d87340acc46bdeda386037b38aca30136e667e47" },
   "registries": [ { "kind": "git",
-    "repository": "https://gitlab.com/colorglass/vcpkg-colorglass",
-    "baseline": "6309841a1ce770409708a67a9ba5c26c537d2937",
+    "repository": "https://github.com/marthofdoom/vcpkg-registry",
+    "baseline": "5ff6150c7e51c77183fbbae5c1c97f6f325576d0",
     "packages": ["commonlibsse-ng"] } ]
 }
 ```
+That is the [MIT fork](commonlib-mit-fork.md), port version 25 (state of 2026-12-27). Until autumn 2026 the mods used stock 3.7.0 from
+`https://gitlab.com/colorglass/vcpkg-colorglass`, baseline `6309841a1ce770409708a67a9ba5c26c537d2937`; a plugin built from that cannot
+load on Skyrim 1.7.x.
 
 ### CMakePresets — triplet matters
 `VCPKG_TARGET_TRIPLET: x64-windows-static-md`,
@@ -147,6 +153,56 @@ cp /tmp/out/MyPlugin.dll ".../mods/MyMod/SKSE/Plugins/"
 Always verify the deployed copy: `sha256sum` the artifact vs the live file. Keep
 a timestamped backup of the previous DLL before overwriting.
 
+## Procedure: local build with MSVC under Wine
+
+PROVEN: hundreds of builds of three plugins; merges gate on it since 2026-11. Versions that work together: msvc-wine (`d8a499e`) with MSVC tools
+14.52.37025 and Windows SDK 10.0.26100.0, Debian's Wine 10.0, cmake 3.31.6, ninja. The public skill
+[windows-mod-build-on-linux](https://github.com/marthofdoom/claude-modding-skills) has a ready script.
+
+**Setup, once.** One folder outside every repository, `T=<toolchain folder>`, with `msvc/` (unpacked by msvc-wine; you accept Microsoft's license
+yourself), `vcpkg/`, `vcpkg-bincache/` and `triplets/x64-windows-static-md.cmake`. The own triplet is needed because the stock one looks for Visual
+Studio, and vcpkg cleans the environment, so `PATH` must be set inside it:
+
+```cmake
+set(VCPKG_TARGET_ARCHITECTURE x64)
+set(VCPKG_CRT_LINKAGE dynamic)
+set(VCPKG_LIBRARY_LINKAGE static)
+set(VCPKG_BUILD_TYPE release)
+set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE ${VCPKG_ROOT_DIR}/scripts/toolchains/windows.cmake)
+set(ENV{CC} cl.exe)
+set(ENV{CXX} cl.exe)
+set(ENV{WINEDEBUG} -all)
+set(ENV{PATH} "<toolchain folder>/msvc/bin/x64:$ENV{PATH}")
+```
+
+**Build.** `cl.exe` is msvc-wine's wrapper in `msvc/bin/x64`; no Windows paths are needed. Match the flags to the project's CMakePresets.
+
+```bash
+export VCPKG_ROOT=$T/vcpkg VCPKG_OVERLAY_TRIPLETS=$T/triplets VCPKG_DEFAULT_BINARY_CACHE=$T/vcpkg-bincache
+export PATH=$T/msvc/bin/x64:$PATH WINEDEBUG=-all
+cmake -S native -B <build> -G Ninja -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe \
+  -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=/permissive- /Zc:preprocessor /EHsc /W4 -DWIN32_LEAN_AND_MEAN -DNOMINMAX -DUNICODE -D_UNICODE" \
+  -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md \
+  -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
+cmake --build <build> -j 8
+```
+
+**Verify.** Prove the setup once on a commit whose CI is green before you trust it. After that a green build says "it compiles", nothing more.
+
+**Traps**
+
+| Symptom | Cause | Do |
+|---|---|---|
+| `error C1001` (internal compiler error) | under Wine usually the environment | retry ONCE, then treat it as real |
+| a push went out after a failed build | a pipe into `tee` or `tail` hides the exit code | `${PIPESTATUS[0]}`; write `build && push`, never `build ; push` |
+| `C1085 No space left on device` | TMPDIR on a tmpfs that another build filled | set TMPDIR to a real disk |
+| old version string in a new DLL | a stamp from configure time in an old build folder | a fresh folder after changing CMake options or the version |
+| two builds disturb each other | shared build folder | one folder per worktree AND variant |
+| a `flock` is never released after a build | `mspdbsrv.exe` stays alive and inherits open file descriptors | close the descriptor for the child (`9>&-`) |
+
+**The same bytes twice.** `/Brepro` for compiler and linker removes the time stamps; two clean builds *in the same folder* are then byte-identical
+(PROVEN). Built from another folder about 56 bytes differ, because the build path goes in: rebuild at the same path when you compare hashes.
+
 ## Confirm it actually loaded in-game
 
 `skse64.log` (in the game's SKSE log dir) prints `plugin MyPlugin.dll ... loaded
@@ -157,22 +213,16 @@ Edition`). If your log is "missing", `find <proton-prefix> -iname MyPlugin.log`.
 The prefix for a non-Steam shortcut is under
 `~/.local/share/Steam/steamapps/compatdata/<appid>/pfx`.
 
-## Alternative
-`msvc-wine` can build locally without CI, but you own the toolchain setup and
-breakage. CI is the low-maintenance default; use msvc-wine only if you need
-offline iteration.
-
 ---
 
 ## Procedure: compile a DLL and prove the green run is yours
 
-**When:** any change under `native/`. There is no local MSVC on our Linux
-boxes. The Windows runner is the only compiler that ever sees the code.
+**When:** any change under `native/` that is to be shipped, or when there is no local toolchain.
 
 **Prerequisites:** `gh` authenticated (`gh auth status`), a push remote, the
-workflow file at `.github/workflows/native.yml`. MFO, APMF and MEO all use the
-workflow name `native` and upload one artifact named `<Mod>-dll` holding
-`<Mod>.dll` + `<Mod>.pdb`.
+workflow file at `.github/workflows/native.yml`. All five mods use the
+workflow name `native` and upload an artifact named `<Mod>-dll` holding
+`<Mod>.dll` + `<Mod>.pdb`. MFO uploads more: see "Repo differences" below.
 
 **Steps**
 
@@ -195,6 +245,9 @@ gh run download <id> -n MFO-dll -D /tmp/mfo-dll   # MFO.dll + MFO.pdb
 
 `gh run view <id> --exit-status` returns 0 for a run that is still pending.
 Use `gh run watch` to wait, and read `conclusion` to decide.
+
+With `cancel-in-progress`, never note a run id once and poll it to the end: read the newest run for the commit again each time.
+Right after `gh run watch` returns, "newest green run on main" may still list the PREVIOUS run, so compare the run id you waited on.
 
 **The `paths:` filter.** The workflow only fires for `native/**` and the
 workflow file itself. A docs-only commit has no run at all. Two ways to handle
@@ -225,75 +278,45 @@ the same gap and its first crash could not be symbolized.
 | run `cancelled` | a newer push on the same ref | wait for the newer run |
 | compile error | read it with `gh run view <id> --log-failed` | fix, push again |
 | `error C3688: invalid literal suffix 'sv'` in a file you never wrote | PCH lacks `using namespace std::literals;` | see the first-build gotcha above |
-| unresolved or unknown CommonLib symbol | the symbol does not exist in the pinned 3.7.0 | verify it (next section) before writing it |
+| unresolved or unknown CommonLib symbol | the symbol does not exist in the library commit your baseline names | verify it (next section) before writing it |
+| a push of `.github/workflows/*` is refused | the `gh` or git OAuth token lacks the `workflow` scope | the repository's owner pushes that commit |
+| a missing standard header, for example `<unordered_set>`, in CI only | the file relied on what the PCH happens to include | include what you use; two tagged versions had a red CI from this |
+| an old library build hides the new one | `vcpkg-configuration.json` is not in the cache key | hash both vcpkg files into the key |
 | cold build takes ~30 min | vcpkg cache miss (manifest hash changed) | expected once. Never stamp versions into `vcpkg.json` |
 
-Repo differences: MFO and APMF split the cache into `cache/restore` +
-`cache/save` and set a `concurrency` group. MEO still uses the combined
-`actions/cache@v4` with no `concurrency` group, and restricts `push` to
-`branches: ['**']` so a tag push does not build.
+**Repo differences** (READ, the workflow files of 2026-12-27). MFO and APMF split the cache into `cache/restore` + `cache/save` and set a
+`concurrency` group. MEO, MAO and MRO still use the combined `actions/cache@v4` without a `concurrency` group, so they lose the cache on
+red builds. MFO uploads three artifacts: `MFO-dll` (release), `MFO-dll-DEV-SELFTEST` (a developer build, never ship it) and
+`MFO-build-info`, one line `built=<sha> noinline= noopt= dll_sha256=`. Its manual run takes `source_ref`, `noinline` and `noopt`.
+**The build-info artifact is worth copying:** it names the commit and the DLL's hash, so a script can check where a DLL comes from.
 
 ---
 
 ## Procedure: where CommonLibSSE-NG comes from, and verifying a symbol
 
-**How the build gets it.** `native/vcpkg.json` lists `commonlibsse-ng` with no
-version. `native/vcpkg-configuration.json` routes that one package to the
-colorglass git registry at a pinned `baseline`. The baseline decides the
-version. MFO, APMF and MEO all pin the same two baselines:
+**How the build gets it.** `native/vcpkg.json` lists `commonlibsse-ng` with no version. `native/vcpkg-configuration.json` sends that one
+package to a git registry at a pinned `baseline`, and the baseline decides the version. State of 2026-12-27, in all five mods (READ):
 
 | Registry | Baseline |
 |---|---|
 | default, `github.com/microsoft/vcpkg` | `d87340acc46bdeda386037b38aca30136e667e47` |
-| `gitlab.com/colorglass/vcpkg-colorglass` (package `commonlibsse-ng`) | `6309841a1ce770409708a67a9ba5c26c537d2937` |
+| `github.com/marthofdoom/vcpkg-registry` (package `commonlibsse-ng`) | `5ff6150c7e51c77183fbbae5c1c97f6f325576d0` = port version 25 = fork commit `90bc1c4d61c177033c95943eaa1e2fe24d6c4c1f` |
 
-At that colorglass baseline the port is `version-semver 3.7.0` and fetches
-`CharmedBaryon/CommonLibSSE` at `REF c4ab853d095e81e3390b282d7ba01ab2f24ebf25`.
-Check it yourself:
+Read each repository's own `vcpkg-configuration.json` to learn what a given build compiled against.
 
-```bash
-B=6309841a1ce770409708a67a9ba5c26c537d2937
-curl -s "https://gitlab.com/colorglass/vcpkg-colorglass/-/raw/$B/ports/commonlibsse-ng/portfile.cmake" | grep -E 'REPO|REF'
-curl -s "https://gitlab.com/colorglass/vcpkg-colorglass/-/raw/$B/ports/commonlibsse-ng/vcpkg.json" | grep version
-```
-
-**Get a local copy of exactly that source** (once):
+**Verify a symbol before you write it**, against the fork at the commit the baseline names:
 
 ```bash
-git clone https://github.com/CharmedBaryon/CommonLibSSE-NG pinned-3.7.0
-git -C pinned-3.7.0 checkout c4ab853d095e81e3390b282d7ba01ab2f24ebf25
+git clone https://github.com/marthofdoom/CommonLibSSE-NG fork
+git -C fork grep -n "GetGoldAmount" 90bc1c4d -- include src     # declared? defined?
+git -C fork show 90bc1c4d:include/RE/A/Actor.h                  # read it as that build sees it
 ```
 
-On the dev box it already lives at
-`/mnt/gaming/modlists/Projects/_commonlib/pinned-3.7.0-c4ab853d/`. A second
-checkout there, `live-alandtse-ng/` (alandtse fork, v7.x), is reference only.
-It has bindings 3.7.0 lacks, so verifying against it produces code that fails
-CI.
+- Not in that tree means it does not exist for our build. Do not use it.
+- Do not verify against the upstream 3.7.0 tree (`c4ab853d`), it is only the ancestor, nor against alandtse's 7.x, which has other bindings.
+- Present in the header is still not proof of the ABI. For any vfunc, offset or struct layout, check the disassembly of the real binary. See
+  [hook-site-verification.md](hook-site-verification.md) and [commonlibsse-ng-traps.md](commonlibsse-ng-traps.md).
+- Read the implementation in `src/`, not only the declaration.
 
-**Verify a symbol before you write it.**
-
-```bash
-P=/path/to/pinned-3.7.0
-grep -rn "GetGoldAmount" "$P/include" "$P/src"     # declared? defined?
-```
-
-- Not in the pinned tree means it does not exist for our build. Do not use it.
-- Present in the header is still not proof of the ABI. For any vfunc, offset
-  or struct layout, check the disassembly of the real binary. See
-  [hook-site-verification.md](hook-site-verification.md) and
-  [commonlibsse-ng-traps.md](commonlibsse-ng-traps.md) §6 (the hidden `sret`
-  slot).
-- Read the implementation in `src/`, not only the declaration. Several 3.7.0
-  helpers crash by design (commonlibsse-ng-traps.md lists them).
-
-**Changing a baseline** is a deliberate, reviewed change of its own. Never
-float it. Any edit to either vcpkg file changes the cache key and costs one
-cold build.
-
-**Update (2026-09-23): the MIT fork is live for MFO and APMF.** Both now build
-CommonLib from `marthofdoom/CommonLibSSE-NG` branch `mit-3.7` (3.7.0 plus a README),
-served by `marthofdoom/vcpkg-registry`. The build was proven byte-identical to the
-colorglass one. Later stages will add corrections and 1.7.104 support, so the pinned
-3.7.0 tree stays the symbol reference until the fork diverges. The registry's history
-must only ever grow, because consumers pin its baseline. As always, read each repo's
-`native/vcpkg-configuration.json` to learn what a given build compiled against.
+**Changing a baseline** is a deliberate, reviewed change of its own. Any edit to either vcpkg file changes the cache key and costs one cold
+build. What a newer port brings is in [commonlib-mit-fork.md](commonlib-mit-fork.md#port-versions).

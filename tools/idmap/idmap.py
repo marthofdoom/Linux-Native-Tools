@@ -16,16 +16,15 @@ import sys, os, re, json, csv, pickle, struct, bisect, collections, argparse, ti
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-sys.path.insert(0, '/mnt/gaming/modlists/Projects/Linux-Native-Tools/tools/steamstub-rtti')
+sys.path[:0] = [HERE, os.path.join(HERE, '..'), os.path.join(HERE, '..', 'steamstub-rtti')]
+import lnt_env
 from pe_index import PE, analyze, BASE, h8
 import addrlib
 import symname
 
-BIN = '/mnt/gaming/modlists/Projects/marth-follower-overhaul/binaries/'
-AE_EXE = BIN + '1.6.1170/SkyrimSE.unpacked.exe'
-V17_EXE = BIN + '1.7.104/SkyrimSE.exe'
-AE_LIB_DEFAULT = '/mnt/gaming/modlists/Tuxborn/mods/Address Library for SKSE Plugins/SKSE/Plugins/versionlib-1-6-1170-0.bin'
+# paths come from the environment, see ../lnt_env.py
+def ae_exe(): return lnt_env.game_exe('1.6.1170')
+def v17_exe(): return lnt_env.game_exe('1.7.104')
 
 def hx(v): return '0x%X' % v if v is not None else ''
 _anon = re.compile(rb'\?A0x[0-9a-f]{8}')
@@ -1525,13 +1524,15 @@ TRUTH_EXTRA = [   # explicit values stated in prose / multi-value cells of ADDRE
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ids', required=True)
-    ap.add_argument('--ae-lib', default=AE_LIB_DEFAULT)
+    ap.add_argument('--ae-lib', default=None, help='versionlib-1-6-1170-0.bin (default: $ADDRLIB_AE)')
     ap.add_argument('--out-dir', required=True)
-    ap.add_argument('--truth', default='/mnt/gaming/modlists/Projects/ai-package-management-framework/Docs/ADDRESS-TABLE-2026-09-15.md')
+    ap.add_argument('--truth', default=None, help='hand-checked address table to compare with (default: $APMF_DIR/Docs/ADDRESS-TABLE-2026-09-15.md)')
     ap.add_argument('--cache', default=None)
     ap.add_argument('--no-selftest', action='store_true', help='skip self-tests 1-6 (development runs)')
     ap.add_argument('--tag', default='1.7.104', help='output file tag (idmap-<tag>.csv ...)')
     a = ap.parse_args()
+    a.ae_lib = a.ae_lib or lnt_env.addrlib_ae()
+    a.truth = a.truth or os.path.join(lnt_env.apmf_dir(), 'Docs', 'ADDRESS-TABLE-2026-09-15.md')
     out = a.out_dir; cache = a.cache or os.path.join(out, 'cache'); os.makedirs(out, exist_ok=True)
     log = lambda *x: print(*x, flush=True)
     t0 = time.time()
@@ -1539,8 +1540,8 @@ def main():
     assert lib.version[:3] == (1, 6, 1170), lib.version
     assert lib.id2rva(38048) == 0x6A35F0, 'wrong AE library build (need versionlib-1-6-1170-0.bin, not -0-1)'
     log('AE lib ok: %d ids, version %s' % (len(lib.map), lib.version))
-    ae = Side('ae', AE_EXE, os.path.join(cache, 'ae.funcs.pkl'))
-    v17 = Side('v17', V17_EXE, os.path.join(cache, 'v17.funcs.pkl'))
+    ae = Side('ae', ae_exe(), os.path.join(cache, 'ae.funcs.pkl'))
+    v17 = Side('v17', v17_exe(), os.path.join(cache, 'v17.funcs.pkl'))
     log('indexed: ae %d funcs, v17 %d funcs (%.0fs)' % (len(ae.funcs), len(v17.funcs), time.time() - t0))
     M = Mapper(ae, v17, lib, log); M.cache_dir = cache
     entries = json.load(open(a.ids))

@@ -2,7 +2,8 @@
 
 How to ship a plugin that behaves correctly on **any** load order, not just the
 one it was generated against. Distilled from MAO (aims for wide compatibility,
-not just Requiem). Reference: `../marth-alchemy-overhaul/Docs/DYNAMIC_OR_DROP.md`,
+not just Requiem). Who wins a record: [tools/lodebug](tools/lodebug/README.md). Getting the Synthesis patcher found and built:
+[synthesis-on-linux.md](synthesis-on-linux.md). Reference: `Docs/DYNAMIC_OR_DROP.md` in [MAO](https://github.com/marthofdoom/MAO),
 `Docs/PERK_TREE_RECON.md`, `Docs/ARCHITECTURE.md` §9, and the shared
 `installer/` C#.
 

@@ -5,20 +5,22 @@ questions like *"is item X actually in follower Y's inventory, at what count,
 and is it worn?"*. This removes the game's runtime (Papyrus/native getters) as
 the only witness: you verify what the **save file itself** says.
 
-Working reference: `tools/DumpNPCInventory.java` (in this repo). Proven on a
-Tuxborn save against Inigo (14-entry inventory, custom framework follower) and
-the player (72 entries, full + light + mid-order plugins all resolving).
+Working reference: [tools/DumpNPCInventory.java](tools/DumpNPCInventory.java). Proven on a
+large modded save against a custom follower (14-entry inventory) and the player (72
+entries, full + light + mid-order plugins all resolving).
+
+Also here: [cleaning a save without the window](#clean-a-save-without-the-resaver-window),
+[outfit and race changes](#outfit--race-runtime-change-check--toolsdumpoutfitstatejava),
+[plugin records](#plugin-side-espesm-record-queries--toolsesp_querypy).
 
 ## TL;DR — the working command
 
 ```bash
-# one-time: pull the save off the Deck (space in profile path breaks scp; use cat-over-ssh)
-ssh deck@marthdeck "cat '/home/deck/Games/Tuxbornrc1/profiles/Tuxborn MCO - Low-Deck/saves/<name>.ess'" > local.ess
+# one-time: fetch the save from the test machine (a space in the profile path breaks scp; use cat over ssh)
+ssh <user>@<deck-host> "cat '<instance>/profiles/<profile>/saves/<name>.ess'" > local.ess
 
 # dump: <save> <placed-actor RefID in hex> [-v]
-java -cp /mnt/gaming/modlists/ReSaver/ReSaver.jar \
-     /mnt/gaming/modlists/Projects/Linux-Native-Tools/tools/DumpNPCInventory.java \
-     local.ess 6E008AE9
+java -cp <ReSaver folder>/ReSaver.jar tools/DumpNPCInventory.java local.ess 6E008AE9
 ```
 
 Sample output (Inigo, placed ref `6E008AE9`):
@@ -42,15 +44,15 @@ INVENTORY: 14 changed entries (array offset 198)
 - Source plugin is resolved through the save's own plugin table (handles
   `FE`-prefixed light plugins correctly — better than eyeballing `FormID>>24`).
 
-## Environment constraints (Steam Deck dev box)
+## Setup
 
-- Only a **JRE** (OpenJDK 21) is installed — no `javac`. But the JRE ships the
+- A **JRE** (OpenJDK 21) is enough, no `javac`: it ships the
   `jdk.compiler` module, so the **single-file source launcher** works:
   `java Foo.java args` compiles + runs in memory. Everything here is therefore
   a *single* `.java` file; no jar building, no multi-file compilation.
-- ReSaver (FallrimTools) lives at `/mnt/gaming/modlists/ReSaver/ReSaver.jar`
+- ReSaver (FallrimTools) comes as `ReSaver.jar`
   (+ `ReSaver-sources.jar` next to it — unzip it when you need to read the
-  parser internals). We run it **headless as a library**: `-cp ReSaver.jar`
+  parser internals, but the two can be different versions). We run it **headless as a library**: `-cp ReSaver.jar`
   gives the source-launcher file access to `resaver.ess.*` (ESS, ChangeForm,
   RefID, VSVal, GeneralElement...). The Swing GUI is never touched.
 - `GeneralElement`'s `read*` helpers are `public` but its constructor is
@@ -76,7 +78,7 @@ INVENTORY array**, and ReSaver's per-type extra-data lengths
 practice. The parse either throws (unknown type → `INVENTORY` stays null) or —
 worse — *silently desyncs* and reads garbage as the inventory count.
 
-Concrete gaps found (Tuxborn save, SE 1.6.x):
+Concrete gaps found (one large modded save, SE 1.6.x):
 
 1. **Wrapper types beyond 12.** Extra types `4, 8, 12` are "wrapper" entries
    carrying `type/4` sub-entries (ReSaver: `ExtraExtraData1..3`). The pattern
@@ -178,9 +180,9 @@ Winning-override ("rule of one") questions: get the save's own plugin list
 the MO2 profile's `modlist.txt` (top line = highest priority) + `Game Root/Data`,
 scan each plugin's relevant top-level GRUPs for records whose
 (master-resolved origin, localid) matches the target, and take the *last* hit in
-load order. A full 1656-plugin Tuxborn scan takes ~3 s. Worked example (Inigo
-invisible-helmet forensics, 2026-08): `override_scan.py` in the session
-scratchpad; findings in marth-follower-overhaul issue #62.
+load order. A full scan of 1,656 plugins takes ~3 s. For the present load order
+[lodebug](tools/lodebug/README.md) does this for you: `lodebug record` prints every
+plugin that defines a record and the winner.
 
 ## Outfit / race runtime-change check — `tools/DumpOutfitState.java`
 
@@ -195,3 +197,26 @@ the winning plugin records.
 Bonus: inventory `OutfitItem` extras (type 142) carry the *source outfit's*
 FormID — on looted gear this fingerprints which NPC's outfit the item
 originally spawned in (e.g. a draugr's).
+
+## Clean a save without the ReSaver window
+
+    java -Djava.awt.headless=true -Xmx4g -cp "ReSaver.jar:lib/*" tools/HeadlessClean.java in.ess out.ess
+
+The method is PROVEN on real saves with ReSaver 6.0.467 (Skyrim SE/AE). The tool in this repository is a cleaned-up copy. It was run on a copy of a real save: the input
+stayed unchanged, 186 instances were removed, and a second pass removed 0. The output was **not loaded in game**. That run was made before the tool got its checks of
+the file names and the co-save.
+
+- **Keep the `.skse` file beside the input**, under the same name. ReSaver copies it to the output's name. Without it the output has no co-save and SKSE mod data is
+  lost, with no message from ReSaver (READ, ReSaver source). The tool warns.
+- **Both names must end in `.ess`.** ReSaver builds the co-save's name by replacing that ending. With an output name without it, the co-save is written under the save's own
+  name and the save then overwrites it: the same silent loss (READ, ReSaver source). The tool refuses.
+- **Removing instances can break mods.** ReSaver says of its "Remove non-existent form instances", which the tool also does: "Cleaning them can cause some mods to stop
+  working though." (READ, ReSaver source.)
+
+[tools/HeadlessClean.java](tools/HeadlessClean.java) calls `ESS.readESS`, then on the Papyrus part
+`removeUndefinedElements()`, `removeUnattachedInstances()` and `terminateUndefinedThreads()`, then `removeNonexistentCreated()` on the save, and writes with
+`ESS.writeESS(ess, out, false)`. **Always write to a NEW file** and keep the old save.
+
+The jar of 6.0.467 has no `getESS()` on the result of `readESS`, although the source jar shows it: they are different versions, so the tool takes the field by reflection.
+
+File layout: an uncompressed header, then the body as an LZ4 block (`compressionType` = 2; 1 = zlib).

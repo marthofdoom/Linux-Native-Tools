@@ -1,8 +1,9 @@
 import sys,struct,re,os
-# img.py / addrlib.py sit next to this script (already on sys.path). RTTI_EXTRA_PATH adds another dir; the old scratchpad dir stays as the default.
-sys.path.insert(0,os.environ.get('RTTI_EXTRA_PATH','/tmp/claude-1000/-mnt-gaming-modlists-Projects-marth-follower-overhaul/a935cdde-4a9b-4a50-983f-339ce7b41062/scratchpad/unpack'))
+# usage: rtti.py ae|se <regex of the mangled RTTI name> [slots]   paths: see ../lnt_env.py
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
+import lnt_env
 from img import Img
-from addrlib import DB, AE, SE
+from addrlib import DB
 BASE=0x140000000
 def vtables_for(img, pat):
     d=img.d; out=[]
@@ -33,11 +34,11 @@ def vtables_for(img, pat):
                 else: continue
                 out.append((name,off,vt))
     return out
+if len(sys.argv)<3 or sys.argv[1] not in ('ae','se'): raise SystemExit("usage: rtti.py ae|se '<regex of the mangled RTTI name>' [slots]")
 which=sys.argv[1]; pat=sys.argv[2].encode()
-# exe: RTTI_EXE env var wins; else <RTTI_BINARIES_DIR>/<ver>/SkyrimSE.exe (default: MFO's binaries/ dir)
-BIN=os.environ.get('RTTI_BINARIES_DIR','/mnt/gaming/modlists/Projects/marth-follower-overhaul/binaries')
-img=Img(os.environ.get('RTTI_EXE') or '%s/%s/SkyrimSE.exe'%(BIN,'1.6.1170' if which=='ae' else '1.5.97'))
-db=DB(AE if which=='ae' else SE)
+# RTTI lives in .rdata, which SteamStub leaves plain, so the packed exe is good enough here
+img=Img(lnt_env.game_exe('1.6.1170' if which=='ae' else '1.5.97',single=True,packed_ok=True))
+db=DB(lnt_env.addrlib_ae() if which=='ae' else lnt_env.addrlib_se())
 nslots=int(sys.argv[3]) if len(sys.argv)>3 else 6
 for name,off,vt in sorted(set(vtables_for(img,pat))):
     ids=db.rva2id(vt); slots=[]

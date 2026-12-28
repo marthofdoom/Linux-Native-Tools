@@ -1,9 +1,11 @@
+# usage: sdis.py id:<AE id>|<rva hex> [count]   paths: see ../lnt_env.py
 import sys, pefile, capstone, pickle, os
-sys.path.insert(0,'/mnt/gaming/modlists/Projects/Linux-Native-Tools/tools/steamstub-rtti')
-import addrlib
-EXE='/mnt/gaming/modlists/Projects/marth-follower-overhaul/binaries/1.6.1170/SkyrimSE.unpacked.exe'
-LIB='/mnt/gaming/modlists/Tuxborn/mods/Address Library for SKSE Plugins/SKSE/Plugins/versionlib-1-6-1170-0.bin'
-C=os.path.join(os.path.dirname(__file__),'ids.pkl')
+HERE=os.path.dirname(os.path.abspath(__file__))
+sys.path[:0]=[os.path.join(HERE,'..'),os.path.join(HERE,'..','steamstub-rtti')]
+import addrlib, lnt_env
+if len(sys.argv)<2: raise SystemExit('usage: sdis.py id:<AE id>|<rva hex> [count]')
+EXE=lnt_env.game_exe('1.6.1170',single=True); LIB=lnt_env.addrlib_ae()
+C=os.path.join(HERE,'ids.pkl')   # cache of the library: local only, never commit it
 if os.path.exists(C): id2off=pickle.load(open(C,'rb'))
 else:
     id2off=addrlib.load(LIB)['map']; pickle.dump(id2off,open(C,'wb'))

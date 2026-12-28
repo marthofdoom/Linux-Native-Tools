@@ -1,4 +1,4 @@
-# Procedure: deploy a build to a test machine, then read its logs and crashes
+# Deploy a build to a test machine, then read its logs and crashes
 
 The game runs under Proton (Steam or umu) with MO2's virtual file system. The
 test machine is often a Steam Deck reached over ssh. These steps get a CI-built
@@ -51,15 +51,17 @@ unzip -o MFO-vX.Y.Z.zip -d "<instance>/mods/MFO" -x 'SKSE/Plugins/MFO.ini'
 Drop the `-x` only when the release changed INI keys and the tester wants the
 new defaults. MCM Helper's live user store is the copy in
 `<instance>/overwrite/MCM/Settings/<Mod>.ini`, which shadows the zip's seed
-copy, so unzipping does not reset MCM values.
+copy. Unzipping keeps the MCM values only if the live copy is in `overwrite/`;
+otherwise also exclude the user store (`-x 'SKSE/Plugins/MFO.ini' 'MCM/Settings/*'`).
 
 ### Steam Deck (or any remote box) over ssh
 
 ```bash
 HOST=deck@<deck-host>
-DEST='/home/deck/Games/<instance>/mods/MFO/SKSE/Plugins'
+DEST='Games/<instance>/mods/MFO/SKSE/Plugins'     # relative to the home folder on the Deck
 scp /tmp/mfo-dll/MFO.dll "$HOST:/tmp/MFO.dll"
-ssh "$HOST" "cp '$DEST/MFO.dll' '$DEST/MFO.dll.bak-\$(date +%s)'; cp /tmp/MFO.dll '$DEST/'"
+# $(date) expands here, on this PC: inside the remote single quotes it would stay literal text. && copies only after a good backup.
+ssh "$HOST" "cp '$DEST/MFO.dll' '$DEST/MFO.dll.bak-$(date +%s)' && cp /tmp/MFO.dll '$DEST/'"
 ssh "$HOST" "sha256sum '$DEST/MFO.dll'"; sha256sum /tmp/mfo-dll/MFO.dll
 ```
 
@@ -70,6 +72,10 @@ ssh "$HOST" "sha256sum '$DEST/MFO.dll'"; sha256sum /tmp/mfo-dll/MFO.dll
   failure.
 - **Credentials:** use an ssh key in your agent. Never put a password, token or
   API key in a script, a doc or a commit.
+- **Swap a DLL only while the game is closed:** upload to `<name>.new`, compare the sha256, check the process, back up, `mv`, compare again. The public
+  skill [deck-install-and-logs](https://github.com/marthofdoom/claude-modding-skills) does all of it: `deck.sh install` and `deck.sh logs`.
+- **Is the game running?** Match the file name in argv[0] only. `pgrep -f SkyrimSE.exe` also finds your own ssh and grep commands. Under Wine
+  `/proc/<pid>/cmdline` is rebuilt.
 - **Paired DLLs** (MFO + APMF) that were built against each other deploy
   together in one pass. A half-updated pair tests nothing.
 
@@ -89,6 +95,13 @@ curl -sk -X POST -H "X-API-Key: $KEY" \
 ssh "$HOST" "sha256sum '<remote-instance>/mods/MFO/SKSE/Plugins/MFO.dll'"
 ```
 
+More traps with syncthing (PROVEN):
+
+- `*.sync-conflict-*.esp` files are taken by MO2 as plugins. Look for them after every sync. A conflict copy keeps the original's change time, so "newest file" does not find it.
+- MO2 left open on the second machine writes its old profile back when it exits, and that syncs. Close MO2 there first.
+- `.stignore` itself is not synced: set it on both sides. `needDeletes` that never reaches zero means files that are ignored on one side only.
+- Large LOD outputs stalled (syncthing issue 10777, from v2.1.0): exclude them and use rsync.
+
 Check which instance the tester actually plays before deploying. The freshest
 plugin log mtime tells you (`stat -c %y <instance>/overwrite/SKSE/Plugins/MFO.log`).
 
@@ -101,9 +114,29 @@ plugin log mtime tells you (`stat -c %y <instance>/overwrite/SKSE/Plugins/MFO.lo
 3. The plugin log's first lines show the new build. A dev deploy that did not
    bump the version prints the old version string, so the sha is the proof, not
    the banner.
-4. MO2 has two checkboxes: the mod (left pane) and the plugin (right pane).
+4. A list reinstall (Wabbajack, Jackify) puts every DLL you updated by hand back to the list's version. Check the sha256 again after one.
+5. Installing a zip that holds only the DLL with MO2's "replace" removes the mod's plugin and scripts. Install the full set.
+6. MO2 has two checkboxes: the mod (left pane) and the plugin (right pane).
    `profiles/<P>/plugins.txt` needs the `*` prefix on the ESP line, or it is
    not loaded.
+
+---
+
+## Traps of MO2 instances on Linux
+
+MO2 2.5.x under Proton, also on a Steam Deck. PROVEN.
+
+- **Several Proton prefixes and instances exist: the one in use is the one with the newest log.** Check before you install and before you read a log.
+- Two spellings of an INI (`Skyrim.ini`, `skyrim.ini`) in one profile: Wine and MO2 used the lowercase one. Delete the other.
+- **Pandora** (behavior engine) looks paths up with their exact case on Linux: `Missing animation file ... SKIPPED` in Engine.log, and the result is incomplete. Normalize
+  the case of the INPUT folders before you build; the case of the output does not matter.
+- xLODGen writes `Occlusion.esp` into overwrite only when it exits. "Occlusion.esp is not the last plugin" is harmless.
+- **Files a script has to read:** `ModOrganizer.ini` stores arguments Qt-escaped (`\\`) and `selected_profile` as `@ByteArray(...)`. `modlist.txt` lists the highest priority
+  FIRST and may have CRLF line ends. Plugins from `Skyrim.ccc` are active without a `*`. [lodebug](tools/lodebug/README.md) reads all of this.
+- A download folder with 17,000 archives makes MO2 hang at start.
+- On the Deck start MO2 in Desktop Mode: in Gaming Mode the session restarts (gamescope).
+
+Slow launch, launch options and frame limits: [performance-under-proton.md](performance-under-proton.md).
 
 ---
 
@@ -127,12 +160,41 @@ find ~ -iname 'skse64.log' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -3
 find ~ -iname 'crash-*.log' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -5
 ```
 
-Some setups write under `My Games/Skyrim.INI/` instead of
-`My Games/Skyrim Special Edition/`. The `find` catches that. Background on the
+Plugins built with the old CommonLib (3.7.0) write under `My Games/Skyrim.INI/` in some
+prefixes; builds with [the fork](commonlib-mit-fork.md) use `My Games/Skyrim Special Edition/`.
+After such a change the old file stays there and looks current: check the version line in
+the log. The `find` catches both. Background on the
 two log destinations: [instance-data-and-events.md](instance-data-and-events.md) §22.
 
 **Plugin logs truncate on every launch.** Pull the log before the tester
 relaunches, or the session is gone.
+
+**The Papyrus log** (`bEnableLogging`, `bEnableTrace`): there are up to three INI files, the MO2 profile's `skyrim.ini`, the prefix's `My Games/Skyrim Special Edition/Skyrim.INI`
+and the game folder's. On one setup the prefix copy decided and edits in the profile did nothing (PROVEN, third attempt). Set both in all of them, and switch them off
+afterwards.
+
+**Reading it right** (PROVEN, each cost hours):
+
+- Search for the ABSENCE of events too: "zero evictions, still broken" proved that the fault was in the save.
+- A path that logs only on success looks dead when it runs and finds nothing. Log the zero case.
+- "Fires but invisible": print the ACTUAL item first. It may be the wrong one.
+- For a crash without a trace: write a short line before every engine call on the suspect road and flush it. The last line names the call.
+- A vectored exception handler sees first-chance faults. A fatal line is the crash only if it is the LAST line.
+
+---
+
+## The game is frozen, not crashed
+
+A crash logger writes nothing for a hang. PROVEN: this found a freeze that a guess from the logs had blamed on the wrong thing.
+
+1. Leave the game frozen.
+2. With the SAME Proton build and prefix, attach that Proton's `winedbg` to the game's Wine process id, run `bt all`, then `detach`. The game stays alive. Put the plugins'
+   PDB files beside their DLLs first.
+3. Sort the threads: which one waits without a wait frame (busy wait), which waits in a `BSSpinLock` (0x1AF7D0 on 1.6.1170), what the main thread joins (0x5FC210 is the job
+   join).
+4. A `BSSpinLock` is `{ u32 owner thread id, u32 count }`; read it with `x`. An owner with no frame inside the locked region means a LEAKED lock: look for an early
+   return between lock and unlock.
+5. Walk from the object to its reference (`NiAVObject` user data +0xF8 on the actor's root, FormID +0x14).
 
 ---
 
@@ -172,6 +234,8 @@ the line number against the same commit). Worked check on MFO main `72787d4`:
 CrashLogger with an Address Library id and offset (`-> 49090+0xEE`). To go from
 an RVA to an id yourself, see
 [hook-site-verification.md](hook-site-verification.md#procedure-checklist-verify-an-address-vfunc-or-hook-site).
+
+**Is this build that source?** Equal tree ids mean equal code: `git rev-parse <commit>:native` of both commits.
 
 Your DLL absent from the stack does not clear it. A lifetime bug can hand a
 bad pointer to the engine and crash there later.

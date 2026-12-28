@@ -1,10 +1,10 @@
-# Pillar 2 — Compiling Papyrus (.psc → .pex) on Linux
+# Compiling Papyrus (.psc → .pex) on Linux
 
 The Papyrus compiler is a .NET/Mono Windows exe. It runs fine under wine — but
 **only wine that ships Mono**. System wine usually lacks it and fails with mono
 errors. Proton's bundled wine has Mono.
 
-Reference: `../Requiem-modification/tools/compile.sh`.
+Reference: `tools/compile.sh` in github.com/marthofdoom/MRO.
 
 ## The recipe
 
@@ -12,8 +12,9 @@ Run `PapyrusCompiler.exe` (bundled with Nemesis, or the CK tools) via Proton's
 wine, pointing `WINEDATADIR` at Proton's wine share so Mono resolves:
 
 ```bash
-PROTON="/mnt/gaming/Steam/steamapps/common/Proton Hotfix/files/bin/wine"
-MONO_DATA="/mnt/gaming/Steam/steamapps/common/Proton Hotfix/files/share/wine"
+STEAM="<Steam library>"      # for example ~/.local/share/Steam
+PROTON="$STEAM/steamapps/common/Proton Hotfix/files/bin/wine"
+MONO_DATA="$STEAM/steamapps/common/Proton Hotfix/files/share/wine"
 PAPYRUS=".../Nemesis_Engine/Papyrus Compiler/PapyrusCompiler.exe"
 FLAGS=".../Papyrus Compiler/scripts/TESV_Papyrus_Flags.flg"
 
@@ -41,6 +42,7 @@ Include your own `Source/Scripts` plus the source for every framework you call:
 |---|---|---|
 | mono errors, compiler won't start | system wine has no Mono | use Proton's wine + `WINEDATADIR` (above) |
 | "unknown type X" for a vanilla/SKSE class | that `.psc` isn't in the import path | add its source dir, or drop a one-line stub `Scriptname X extends Form Hidden` |
+| it compiles, but a call does nothing in game; one line in `Papyrus.0.log` | your stub lacks a default parameter, so the argument count is wrong (PROVEN: MCM pages rendered but never repainted) | copy signatures exactly, all default parameters included |
 | error line numbers don't match the file | multibyte UTF-8 in the source | **ASCII only, everywhere** |
 | `â€¢`-style garbage in in-game text | non-ASCII in user-facing strings | ASCII only |
 
@@ -50,12 +52,28 @@ A running game session keeps whatever `.pex` was loaded when the save was made;
 installing a new `.pex` mid-session does nothing until a genuine cold load.
 SkyUI additionally caches an MCM's `ModName` + `Pages` array from
 `OnConfigInit` (runs once per save). To fully apply MCM script changes: cold
-restart, then `setstage SKI_ConfigManagerInstance 1` to re-register title/tabs.
+restart, and have the script set both again (next section).
 Rendered rows regenerate per page-open, so they update on reload alone.
 
 Prove which pex a session runs by grepping the installed file:
 `grep -a 'NewString' installed/Foo.pex` — pex keeps its string table in plain
 text (this is also what makes the MCM-pex-editor stub feasible).
+
+## An MCM shows its old title or tabs on an existing save
+
+PROVEN (SkyUI 5.2SE, field logs): SkyUI keeps `ModName` and `Pages` in the save. **Working fix: override `OnConfigOpen()` and assign `ModName` and `Pages` there.** It runs on
+every open, right before the pages go to Flash.
+
+These all left the old tabs: `setstage SKI_ConfigManagerInstance 1`, raising `GetVersion()` with `OnVersionUpdate`, overriding `OnGameReload`.
+`setstage` only makes the config manager look for menus again: use it for a menu that is **missing altogether**, not for old contents. A quest with the
+Run Once flag cannot register its menu again.
+
+## Event registrations live in the save
+
+`RegisterForActorAction(0)` (weapon swing) fires for EVERY actor in the loaded area, one script event each. In a big load order the script engine drowns and the frame rate
+collapses (PROVEN, and it came back after the fix). Taking the call out of the script does not help an existing save, because registrations
+(`RegisterForModEvent`, `RegisterForActorAction`, `RegisterForKey` alike) persist: the update has to call `UnregisterForActorAction(0)` on load. Better: a C++ event sink that
+filters for the player.
 
 ## Procedure: compile, verify, ship (how MFO and MEO run it)
 
@@ -67,7 +85,7 @@ text (this is also what makes the MCM-pex-editor stub feasible).
 - Script sources for everything you import: SKSE64 `Scripts/Source`, and po3's
   Papyrus Extender / PapyrusUtil sources if used. Any installed modlist that
   ships those mods has them under `mods/<mod>/.../Source`.
-- Each repo's `tools/compile.sh` hardcodes these paths at the top. Edit them for
+- Each repo's `tools/compile.sh` has these paths at the top. Edit them for
   a new machine.
 
 **Steps**
@@ -86,6 +104,12 @@ is `MEO_StartupQuest MEO_PouchScript MEO_MCM`.
 dump), then the SKSE sources, then po3 and PapyrusUtil, then the compiler's own
 `scripts/`. A stub only satisfies the compiler. It is never shipped.
 
+Without the Creation Kit's sources some base scripts are missing from the SKSE dump, for example `Message.psc` and `GlobalVariable.psc`. The stub must repeat
+the signature exactly, such as `int Function Show(float afArg1=0.0, ... float afArg9=0.0) native`, and stand BEFORE the other folders.
+
+**Dead end: Caprica** (a native compiler) did not replace the original here. It resolves imports from `.psc` only, defaults to Starfield (`-g skyrim` for Skyrim) and wants a
+flat namespace layout (READ and tried).
+
 **Verify**
 1. stdout contains `1 succeeded, 0 failed` for each script (the script prints
    `OK` or `FAIL` plus the error lines).
@@ -97,7 +121,7 @@ The compiler accepts a Linux absolute path for `-o` (verified with
 `MFO_Trade.psc` into a scratch dir, `Batch compile of 1 files finished. 1
 succeeded, 0 failed.`).
 
-**Release behaviour.** MFO's `release.sh` recompiles when Proton's wine exists
+**Release behavior.** MFO's `release.sh` recompiles when Proton's wine exists
 and otherwise ships the committed `.pex` with a WARN, but refuses to package
 without `out/Scripts/MFO_Trade.pex` (that script's VMAD would point at nothing).
 `MFO_Trade.pex` is gitignored because its embedded timestamp changes every
