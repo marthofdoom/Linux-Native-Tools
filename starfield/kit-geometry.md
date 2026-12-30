@@ -12,23 +12,22 @@
 
 ## Doorways
 
-- A doorway lies exactly 2 m along the plug piece's own -x (422 of 431 doors).
-- The opening differs by kit:
-
-| Kit, `PlugA00` | Width x height |
-|---|---|
-| commercial | 2.40 x 2.50 |
-| industrial | 2.52 x 2.77 |
-| science | 2.56 x 2.79 |
-| utility | 2.60 x 2.86 |
-| concrete | 3.34 x 3.27 |
-
+- A plug's door usually lies 2 m along the plug piece's own -x (1,041 of 1,176 within 2 cm); the rest are mostly shifted
+  0.1 to 0.5 m along x only. In partition walls (`*ParSmWallA_MidFull_*`) the door is at local (2, 0, 0): those pieces pivot at
+  their end.
+- **The clear opening is the same in every kit:** `PlugA*` 2.00 x 2.30, `PlugB*` 3.00 x 2.40, measured with rays through the
+  meshes of 8 kits on a 2 cm grid (READ, checked twice). Exceptions: `SftIntRmSmWallMid_PlugA01` is open only from z 1.0 to
+  2.3; `GenIntParSmWallA_MidFull_ExLg01` is 3.00 x 2.30; concrete `PlugA01`/`A02` are 2.37 high.
+- Large openings differ: `IndIntRmSmWallMid_PlugD01` 6.00 x 7.00, science D 5.80 x 3.05, station D 3.98 x 2.49, concrete D
+  2.88 x 2.38. Ship `_ExSm` is 1.58 x 2.29.
+- The earlier per-kit table here (commercial 2.40 x 2.50, industrial 2.52 x 2.77, science 2.56 x 2.79, utility 2.60 x 2.86,
+  concrete 3.34 x 3.27) is the **outer box** of `PlugA00`, below-floor part included, not the opening.
 - The snap template `TraversalDoorway_PlugA_Interior01` (000505AB) and its relatives sit on 52 of 207 plugs. They are AI
   doorway data, not a size.
 
 ## Door records
 
-Read from the base form's bounds and the placement in 24 vanilla sites (site extractor, Living Starfield G1.1). READ.
+Read from the base forms and placements in 24 vanilla sites (site extractor, Living Starfield G1.1). READ.
 
 - **Most placed door records are not doors between rooms.** In those 24 sites, 190 door records hang inside a fixed thing as
   high as the leaf (toilet stalls, cages, containers) and 528 more are under doorway size (under 32 in wide or 80 in high:
@@ -36,8 +35,10 @@ Read from the base form's bounds and the placement in 24 vanilla sites (site ext
 - **Size does not tell a room door from a cage door.** `StorageCage_DoorLG01` (starfield.esm:24f6b0) is 2.11 m by 2.47 m,
   doorway size, but stands among `StorageCage_*` kit panels, not in a wall: its leaf's ends meet no full-height wall. Whether
   the leaf's ends meet a wall is the test.
+- **A door form's `OBND` is often wrong.** 59 of 334 door forms (25 of 197 used in sites) are over 0.15 m off their mesh:
+  `GenHatch_Door01` is a 24 m cube, `ComIntRmSmWallMid_DoorA01_Load` is zero. Check `OBND` against the mesh before using it.
 - **A door reference's position is not the middle of its leaf.** `StorageCage_DoorLG01` in OEBB021World: reference at
-  [23.263, 12.789], middle of its box line [23.00, 11.95], 0.88 m apart. Take the leaf from the base bounds and the placement.
+  [23.263, 12.789], middle of its box line [23.00, 11.95], 0.88 m apart. Take the leaf from the mesh and the placement, and check the bounds first (next line).
 - **One door form, one leaf size, at any angle.** `GenIntRmSmWallMid_DoorA00b` (starfield.esm:209f8e) is 2.16 m by 2.76 m at
   60 degrees in SFFLDR024World and along the axes in LC008SlaytonAerospace.
 - Reading tip: on a 0.2 m plan grid, an askew leaf's jamb falls one cell off its rasterized line. Test the cell on the line

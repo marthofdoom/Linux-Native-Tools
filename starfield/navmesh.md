@@ -13,7 +13,8 @@ Ready reader and checker (Python, MIT):
 - Version 17, triangles of 21 bytes.
 - **Meters**, not units of 1/70 m.
 - **Almost no door links:** 1,266 rows in 92,422 navmeshes. Find doorways from the wall plug pieces
-  ([kit-geometry.md](kit-geometry.md)), not from the navmesh.
+  ([kit-geometry.md](kit-geometry.md)), not from the navmesh. The mesh also runs on through shut room doors
+  ([doors.md](doors.md#doors-and-navmesh)).
 
 ## `NVNM` version 17, byte by byte
 
@@ -31,7 +32,8 @@ u32 divisor; 8 x f32; divisor^2 x { u32 n; n x u16 }                            
 ```
 
 - Exception: in six records of cell 00000025 a vertex has 12 bytes.
-- Triangle flag 0x400 = door.
+- Triangle flag 0x400 = a triangle with a door-link row, which belongs to a teleport (`XTEL`) door, not a room door (1,084 of
+  1,089 flagged triangles have a row; every row's triangle has the flag). See [doors.md](doors.md#doors-and-navmesh).
 - 290 base forms (ship walls, outpost pods, catwalks) carry an `NVNM` of their own, and 97 pack-in cells hold a `NAVM`.
 
 ## The engine can build and edit navmesh at run time
