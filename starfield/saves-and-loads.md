@@ -46,7 +46,11 @@ Trust: READ. Globals over a load are PROVEN.
 
 ## Full reset: every form is released
 
-Trust: READ (exe), checked by a second, independent reading. Not yet seen running.
+Trust: READ (exe), checked by a second, independent reading. **PROVEN in game (2026-12-30, SFSE plugin seats at 0x1897535 and
+0x1897B19 logging the request byte):** `savequit` from a loaded save runs request 0x82 through both calls; `hotload` runs request
+0x85 through both, inline, with no load behind it; a non-constant global (a plugin's form) sits at a new address after the 0x82
+reset, so the forms really are new. Not seen: 0x84, 0x86 (`cgf "Game.CreateStarbornGame"` typed in the console on a normal
+save did nothing: no reset request at all).
 
 - Requests of **0x80 and up** (test at 0x1897167) release every form and load all plugins again: 0x1897535 calls 0x593680
   (46352; per type 0x592380, 46339). A form's release 0x384600 (38742) drops one reference and the form goes at zero; forms with
