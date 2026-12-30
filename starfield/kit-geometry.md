@@ -37,6 +37,11 @@ Read from the base forms and placements in 24 vanilla sites (site extractor, Liv
   the leaf's ends meet a wall is the test.
 - **A door form's `OBND` is often wrong.** 59 of 334 door forms (25 of 197 used in sites) are over 0.15 m off their mesh:
   `GenHatch_Door01` is a 24 m cube, `ComIntRmSmWallMid_DoorA01_Load` is zero. Check `OBND` against the mesh before using it.
+  The box is not only too large: `TentHab01_Door01_Inv` is 1.92 m off and `SciExtRmSmWallMid_DoorA_Airlock01_Inv` (22619d)
+  2.56 m, the lift doors `ElvGen_*_DoorOuter/Inner*_NoName` (22db28, 22db2b, 22db4b) are zero, `GenIntRmSmWallMid_DoorB00_Load01`
+  (25ecd8) is a 24 m cube. `LoadElevator_InvisibleDoor` and `AutoloadDoor_Cave` have only a marker mesh: no leaf at all.
+- **`GenHatch_Door01` (20bb25) is a floor hatch:** its mesh lies flat, 1.8 m by 1.7 m and 0.42 m high. It closes a hole in a
+  floor, not a doorway.
 - **A door reference's position is not the middle of its leaf.** `StorageCage_DoorLG01` in OEBB021World: reference at
   [23.263, 12.789], middle of its box line [23.00, 11.95], 0.88 m apart. Take the leaf from the mesh and the placement, and check the bounds first (next line).
 - **One door form, one leaf size, at any angle.** `GenIntRmSmWallMid_DoorA00b` (starfield.esm:209f8e) is 2.16 m by 2.76 m at

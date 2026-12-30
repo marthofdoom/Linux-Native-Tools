@@ -22,6 +22,12 @@
 - `SQ_Airlock_Doorway_Volume` (046611) links to both with `SQ_Airlock_Link_Door_Inside` (046615) and `_Outside` (046616).
 - The chamber shell is separate: `GenAirlock_IntExSm01` (18e5ee) and `GenAirlock_ExtExSm01` (18e5ec).
 - Most airlock doors sit inside pack-ins: a reader that skips links, locks and `XTEL` of pack-in parts loses them.
+- **Most links of a pack-in's children name a sibling in the same pack-in, not all:** 6,517 of 80,779 child links and 4 of 8
+  child `XTEL` cross to another pack-in. A child's target form id is shared by every placed copy of the pack-in, so name a
+  child by the placed reference and its own id together. Tied airlock pairs: 0715a5 with 071c75 (`GenAirlock_Main_DoorA01`),
+  12b609 with 12b60a (`_Fast`), 02bc6e with 02a5b9 (`TentHab01_Door01`, the tent's own airlock).
+- Children carry `XTEL` and locks too: `ShipExtDoor_ShipCeilingLoadHatch` (10c9ce, lock 254) and `ShipFloorLoadHatch` (10ca48)
+  lead to each other inside one pack-in, and `ATM_Galbank` children (3bf495, 3bf496) have lock 50.
 
 ## Lifts
 
