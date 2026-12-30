@@ -28,6 +28,7 @@ or another Starfield version. Facts from the Skyrim pages of this repository do 
 | read navmesh, or let the engine build or cut it at run time | [navmesh.md](navmesh.md) |
 | build or measure interiors from the vanilla kits | [kit-geometry.md](kit-geometry.md) |
 | tell load doors, airlocks, lifts, Cutter barriers apart; read locks; doors in the navmesh | [doors.md](doors.md) |
+| make a vendor, doctor, inn or bounty service; mission boards and supply jobs; research projects; add loot without overriding lists | [vendors-services-and-jobs.md](vendors-services-and-jobs.md) |
 | slide a wall or move a reference | [moving-references.md](moving-references.md) |
 | place or spawn an object or actor | [forms-files-and-ids.md](forms-files-and-ids.md#create-a-reference-from-native-code) and [console-from-native-code.md](console-from-native-code.md) |
 | put names and numbers into slates, books, terminals | [text-and-terminals.md](text-and-terminals.md) |
