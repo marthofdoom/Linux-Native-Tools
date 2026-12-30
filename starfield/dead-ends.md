@@ -18,6 +18,10 @@ Read this before you plan. Each row was believed by somebody and then disproven 
 | `ExecuteConsoleLine` runs the line at once | it only queues it | game (an unchanged list after the call) | [console](console-from-native-code.md) |
 | the game hangs after `coc` because the save is damaged | lock inversion in the planet content code | reading, thread dump | [main loop](main-loop-threads-and-locks.md) |
 | 0x166C190 is the Papyrus save | it is the save button of the system menu | reading (RTTI) | [saves](saves-and-loads.md) |
+| `PerformGameReset` runs for every load | an ordinary load never calls it; only reset requests do | reading | [saves](saves-and-loads.md#full-reset-every-form-is-released) |
+| form pointers stay valid until the game exits | every quit to the main menu releases all forms (request 0x82, default setting) | reading | [saves](saves-and-loads.md#full-reset-every-form-is-released) |
+| compare the galaxy or calendar pointer to notice a reset | both are static objects, the address never changes (0x59AD34, 0x95190A) | reading | [saves](saves-and-loads.md#full-reset-every-form-is-released) |
+| a reset keeps the forms and re-reads the records in place | the records are re-read for every request, but only after request 1 do those forms stay | reading | [saves](saves-and-loads.md#full-reset-every-form-is-released) |
 
 ## Items and loot
 

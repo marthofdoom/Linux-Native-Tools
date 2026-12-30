@@ -32,14 +32,42 @@ Trust: READ. Globals over a load are PROVEN.
 - Every non-constant global (form id and value). **Constant ones (form flag 0x40) never.** So an override plugin for constant
   globals works on an old save and leaves nothing behind.
 - A gameplay option only when it was changed (one float, change flag 0x10000).
-- `PerformGameReset` 0x1896280 (99468) runs for every load, new game, quit to menu and New Game Plus. All game settings go to
-  the defaults in the exe, plugin `GLOB` records are read again (0x1827960), planet and site tables are emptied.
+- `PerformGameReset` 0x1896280 (99468) does **not** run for an ordinary load: that goes 0x18501B0 -> 0x1898210 (99474) ->
+  0x1841460. It has two callers, 0x187FB9B (worker, posted by 0x187FEA0) and 0x18961D9 (inline), both behind the request byte
+  `u8 [[0x5E71710] + 0x2E]`. When it runs, all game settings go to the defaults in the exe, plugin `GLOB` records are read
+  again (0x181D060, called at 0x1896B50 for every request), planet and site tables are emptied. See
+  [full reset](#full-reset-every-form-is-released).
 - **Plugin `GMST` records are in force again after a load; values that a DLL wrote are gone.** PROVEN, see
   [settings](settings-globals-options.md#after-a-load).
 - During the reset the calendar and galaxy pointers are null. Test with 0x187FDD0 (99355).
 - New Game Plus: `Game.CreateStarbornGame()` 0x200FA50 (request 0x86). The reset comes first, then the restore 0x1401CA0. Never
   run by us.
 - After a load the clock is less than 0.02 game minutes ahead of the save (PROVEN).
+
+## Full reset: every form is released
+
+Trust: READ (exe), checked by a second, independent reading. Not yet seen running.
+
+- Requests of **0x80 and up** (test at 0x1897167) release every form and load all plugins again: 0x1897535 calls 0x593680
+  (46352; per type 0x592380, 46339). A form's release 0x384600 (38742) drops one reference and the form goes at zero; forms with
+  bit 13 of `u16 [form + 0x2C]` set are kept. Then 0x1897B19 calls 0x5994A0 (46376), the start-up plugin loader. The planet
+  content tree is linked before the loader returns. The data handler object stays. SFSE does not send its data-loaded message
+  again.
+- Request values: **0x82 quit to the main menu** when `iForceLoadGameFreshStart:SaveGame` (`[0x5F42700]`, 922582, **default
+  2**) is not 0, else 1. **0x84** a save with another plugin list (the Creations menu's `ConfirmResetCallback` 0x13C50D0 and the
+  load-order callbacks). **0x86** New Game Plus (0x1388D97), and before a load at 0x185025B when
+  `bLoadGameFreshStartWhenLowOnFormIDs:SaveGame` (`[0x5F42720]`, default 1) is set and `iForceLoadGameFreshStart` is 2 (that
+  this means "form ids run low" is CLAIMED, from the setting's name). **0x83** is the console command `ForceReset` (handler
+  0xC74960). **0x85** is the console command `HotloadPlugin` (`hotload`, handler 0x17C6D20): it resets inline and puts the
+  player back.
+- 0x187FDD0 (99355) is true only for a posted reset (0x82, 0x83, 0x84 and 1), never for 0x85 and 0x86, which run inside the
+  dispatcher 0x1896020.
+- **So a form pointer kept by a plugin is dead after every quit to the main menu** (at the default setting, unless bit 13 is
+  set). Keep form ids, or drop pointers at the call 0x1897535 and look them up again behind the call 0x1897B19. Ask for a
+  plugin's compile index again behind 0x1897B19 too: the loader runs again and the save's plugin list is handed over before it
+  (0x1840EC6).
+- Console lines for tests: `savequit` (quit to menu), `cgf "Game.CreateStarbornGame"` (New Game Plus), `hotload` (inline reset
+  without New Game Plus).
 
 ## The save path
 
