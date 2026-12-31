@@ -20,7 +20,17 @@ was measured in the running game.
 - Hearing: 60 m, x0.4 without line of sight.
 - Detection pool: 100 per NPC. It empties at once with a visual value above 25 (standing) or 70 (crouched).
 - The pool refills after 10 s, 12.5 s after a detect event, 20 s after a hit.
+- `fDetectionVisualDistanceMultInterior` / `...Exterior` (0.2) are not a shorter sight indoors: they are the factor the range
+  falls to at the edge of the view (READ: 0x194208B in 0x1940C10).
 - A target counts as lost after 10 s. The search ends after 30 s.
+
+## How many, how far
+
+- At most `iNumberActorsInCombatPlayer` actors fight the player at once, default 20 (READ: the default at 0xF4FD4; the check at
+  0x1A01EE0 turns down anyone past it). No official plugin changes it.
+- The game has a switch for updating actors less often by distance (`bUseHighProcessDynamicRates:General`, default on), with
+  squared distance steps of 2500 (50 m) and, off screen, 900 (30 m) (READ: defaults at 0x1C2F24, 0x1C2F84, 0x1C2FB4). What
+  exactly slows down is not read.
 
 ## Fighting
 
