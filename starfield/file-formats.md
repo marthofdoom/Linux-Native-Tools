@@ -101,6 +101,22 @@ Trust: READ. File `planetdata/biomemaps/<planet>.biom`.
 u16 0x105, u32 count, biome form ids, u32 2. Then per hemisphere: u32 256, u32 256, u32 65536, 65536 x u32 biome, u32 65536,
 65536 x u8 resource.
 
+## Interior cells: groups and own cells
+
+Trust: PROVEN (all 17,020 interior cells of the official plugins; a plugin written by these rules loaded in the game).
+
+- `CELL` group > kind 2 (label = last decimal digit of the cell's **local** id) > kind 3 (label = last digit but one) > the cell >
+  kind 6 (label = cell id) > kind 9 temporary and kind 8 persistent. Blocks, sub-blocks and cells ascend.
+- A record in kind 8 has flag 0x400, one in kind 9 does not. A `NAVM` never stands in kind 8.
+- Only habits (two official files break them): kind 9 before kind 8, navmeshes first, stamps of 0.
+- References can be copied as bytes from a vanilla cell with position, rotation and links changed. **Reference ids also hide in**
+  `XPLK`, `XPDO` and, unaligned, in the `XNSE` blob; `RFGP.RNAM` names a vanilla reference too.
+- A `REFR`'s `FULL` is a string number of its own plugin: drop it when copying.
+- Such a cell opens with `coc <editor id>`. Open question: `coc` refused one vanilla cell by its exact editor id
+  (`DR012ScienceFacility01`, `DATA` 05 00 00 00), while `QASmoke` and our cells (01 00 00 00) work. Cause unknown.
+- **Glass counts as a wall only for walking.** Class C sockets often hold windows; a room moved elsewhere shows the void through
+  them.
+
 ## Navmesh
 
 See [navmesh.md](navmesh.md).

@@ -36,6 +36,48 @@ u32 divisor; 8 x f32; divisor^2 x { u32 n; n x u16 }                            
   1,089 flagged triangles have a row; every row's triangle has the flag). See [doors.md](doors.md#doors-and-navmesh).
 - 290 base forms (ship walls, outpost pods, catwalks) carry an `NVNM` of their own, and 97 pack-in cells hold a `NAVM`.
 
+## The spatial index and other rules of vanilla's meshes
+
+Trust: PROVEN on files (interior navmeshes of `Starfield.esm`, rebuilt and compared).
+
+- Divisor: 1 under 17 triangles, 2 under 50, then 2 + n / 50 (whole number), at most 12.
+- The 8 floats: cell size x and y (extent x (1 / divisor), in f32), then min x, y, z and max x, y, z. **Max z is the highest
+  corner plus the clear height** (the f32 of its triangle).
+- A list holds, in ascending order, each triangle that touches the cell. Equal on 3,305 of 3,340 lists; the rest differ only where
+  a triangle touches a cell's edge.
+- Vertex word 1 = the vertex lies on the mesh's border.
+- Edges joined by an edge link can lie up to 0.5 m apart.
+- Triangle flag 0x1000 is set only in cells with several navmeshes, and there on all triangles of a mesh or on none. Meaning unknown.
+- 48 of 650 whole rooms from vanilla interiors have no navmesh at all: vanilla left them without.
+
+## The navmesh info record (`NAVI` 00000FF1)
+
+Trust: PROVEN on files (all 56,631 rows of `Starfield.esm` parse; the fields marked ? are not explained).
+
+Every official plugin with navmeshes carries the record under the same id, right before its `CELL` group, with rows for its own
+navmeshes and a few dead ones. One `NVMI` per navmesh:
+
+```
+u32 navmesh; u32 flags (0x20 = island block follows); 3 x f32 mean of all vertices; f32 share of triangles with byte bit 2
+u32 n x u32 linked navmeshes;  u32 n x u32 of those, linked over a triangle with byte bit 2
+u32 n x { u32 crc; u32 door ref };  u32 n x 60 bytes traversals (?)
+u8 island; if 1: 6 x f32 box; u32 n x 3 u16 triangles; u32 n x 3 f32 vertices (a thinned copy of the mesh)
+u32 magic 0xA5E9A03C; u32 worldspace; interior: u32 cell, exterior: i16 gridY, i16 gridX; 5 bytes (interior: 0)
+```
+
+- A cell with one navmesh never has the island block (231 of 231). For those the row follows from the `NVNM` byte for byte (228 of
+  228 that could be read).
+- **A new interior cell does not need a row.** Seen in the game: next point.
+
+## A navmesh joined from pieces works in a new cell
+
+Trust: PROVEN (seen running, one session, one try each).
+
+- An interior cell of our own plugin, eight rooms from several vanilla cells, one `NAVM`: the source rooms' triangles moved and
+  turned, cut at the door faces, corners shared across the joint, neighbors and index rebuilt, no cover, no door links.
+- Hostile actors placed in it came through the doors to the player, **with and without** an info row.
+- Not tested: the same cell without any navmesh, cover, actors following between cells.
+
 ## The engine can build and edit navmesh at run time
 
 Trust: READ. **Nothing of it was run.**
