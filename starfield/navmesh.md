@@ -43,9 +43,9 @@ Trust: PROVEN on files (interior navmeshes of `Starfield.esm`, rebuilt and compa
 - Divisor: 1 under 17 triangles, 2 under 50, then 2 + n / 50 (whole number), at most 12.
 - The 8 floats: cell size x and y (extent x (1 / divisor), in f32), then min x, y, z and max x, y, z. **Max z is the highest
   corner plus the clear height** (the f32 of its triangle).
-- A list holds, in ascending order, each triangle that touches the cell. Equal on 3,305 of 3,340 lists; the rest differ only where
-  a triangle touches a cell's edge.
-- Vertex word 1 = the vertex lies on the mesh's border.
+- A list holds, in ascending order, each triangle that touches the cell. All lists equal in 3,305 of 3,340 interior navmeshes; in the
+  other 35 the difference is a triangle within 0.000002 m of touching a cell.
+- Vertex word: 1 on the corners of the mesh's border in 5,242 meshes; 141 meshes have 0 on all of them.
 - Edges joined by an edge link can lie up to 0.5 m apart.
 - Triangle flag 0x1000 is set only in cells with several navmeshes, and there on all triangles of a mesh or on none. Meaning unknown.
 - 48 of 650 whole rooms from vanilla interiors have no navmesh at all: vanilla left them without.
@@ -55,7 +55,8 @@ Trust: PROVEN on files (interior navmeshes of `Starfield.esm`, rebuilt and compa
 Trust: PROVEN on files (all 56,631 rows of `Starfield.esm` parse; the fields marked ? are not explained).
 
 Every official plugin with navmeshes carries the record under the same id, right before its `CELL` group, with rows for its own
-navmeshes and a few dead ones. One `NVMI` per navmesh:
+navmeshes, any it overrides, and the same 68 rows of `Starfield.esm` that name navmeshes which no longer exist. So the game most
+likely merges the record row by row (inferred, not seen). One `NVMI` per navmesh:
 
 ```
 u32 navmesh; u32 flags (0x20 = island block follows); 3 x f32 mean of all vertices; f32 share of triangles with byte bit 2
