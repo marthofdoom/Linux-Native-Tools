@@ -77,6 +77,14 @@ Read from the base forms and placements in 24 vanilla sites (site extractor, Liv
 - To close a window, put the plain wall of the same kit in its place, or the opaque pane. What hides the void behind a load door is on
   [doors.md](doors.md#load-doors).
 
+## Areas without a mesh
+
+- Sound planes (`AOPF`), sound spaces (`ASPC`) and the `DMP_Room_*` boxes (`ACTI`) have no model. **Their size is in the reference's `XPRM`,
+  first three floats.** All 9,452 such references in `Starfield.esm` have it. That these are half extents is CLAIMED.
+- The base form's `OBND` says nothing about them: the plane `AudioOcclusionPrimitive_Occlude_010_Percent` 0009AA2F has an `OBND` of 209 x 0 x
+  164.
+- Leave them out when you look for solid things: a room mark can be over 100 m long.
+
 ## Player and world limits
 
 - Jump 1.286 m (`fJumpHeightMin`). Fall damage from 8.57 m.
