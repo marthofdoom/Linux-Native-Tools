@@ -33,6 +33,7 @@ or another Starfield version. Facts from the Skyrim pages of this repository do 
 | place or spawn an object or actor | [forms-files-and-ids.md](forms-files-and-ids.md#create-a-reference-from-native-code) and [console-from-native-code.md](console-from-native-code.md) |
 | put names and numbers into slates, books, terminals | [text-and-terminals.md](text-and-terminals.md) |
 | know the vanilla enemy AI's numbers | [combat-ai-data.md](combat-ai-data.md) |
+| place guards, patrols and reaction areas; know how many people a place has and which roles exist | [people-and-guards.md](people-and-guards.md) |
 | run console commands from a DLL; know which commands are stubs | [console-from-native-code.md](console-from-native-code.md) |
 | test in game without a person at the keyboard; reproducible DLL builds | [unattended-test-runs.md](unattended-test-runs.md) |
 | know what other installed mods touch | [other-mods.md](other-mods.md) |
