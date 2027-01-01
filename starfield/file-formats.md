@@ -79,6 +79,13 @@ There are no loose `.mat` files. Everything is in `materials/materialsbeta.cdb` 
   `SciExtDefrostPattern01_Glass01` and `_TechPatter01`, `PlasticCleanClear01`. Not set in `GlassCleanOpaque01`, `GlassCleanOpaqueDark01`,
   `GenericGlassPattern01_Opaque`. Props have it too (boxes, domes), so the flag alone does not mean "window".
 
+## Material swaps on a reference
+
+Trust: READ (`Starfield.esm`).
+
+- `XLMS` on a `REFR` is an array of `LMSW` form ids, 4 bytes each. Most hold one, many two.
+- 689,041 of 3,291,860 references carry it. `Starfield.esm` has 12,966 `LMSW` records.
+
 ## String tables
 
 Trust: PROVEN.

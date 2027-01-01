@@ -85,6 +85,23 @@ Read from the base forms and placements in 24 vanilla sites (site extractor, Liv
   164.
 - Leave them out when you look for solid things: a room mark can be over 100 m long.
 
+## Wall finishes: one piece, many looks
+
+- The same wall piece gets its color and texture from material swaps on the reference: [`XLMS`](file-formats.md#material-swaps-on-a-reference).
+- How many finishes `Starfield.esm` uses per kit, each wall reference in the file counted once, the ones inside pack-in
+  cells included:
+
+| Kit | Wall references | With a swap | Different swap sets | Sets used 20 times or more |
+|---|---|---|---|---|
+| industrial | 37,744 | 25,117 | 588 | 96 |
+| science | 17,672 | 4,855 | 384 | 37 |
+| commercial | 12,357 | 6,995 | 914 | 53 |
+| concrete | 6,158 | 1,002 | 25 | 7 |
+| utility | 4,536 | 1,842 | 109 | 19 |
+| `Sft` | 2,853 | 21 | 3 | 0 |
+
+- Swaps are named by kit and theme, such as `ScienceKit_Collection_Theme01_LightGrey01` or `IndustrialKit_Collection_Theme03_BareMetalA`.
+
 ## Player and world limits
 
 - Jump 1.286 m (`fJumpHeightMin`). Fall damage from 8.57 m.
