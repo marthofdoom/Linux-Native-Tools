@@ -27,6 +27,7 @@ or another Starfield version. Facts from the Skyrim pages of this repository do 
 | read or write ESM, BA2, NIF, `.mesh`, materials, strings, `.sfs`, `.biom` files | [file-formats.md](file-formats.md) |
 | read navmesh, or let the engine build or cut it at run time | [navmesh.md](navmesh.md) |
 | build or measure interiors from the vanilla kits; windows and see-through doors; wall finishes | [kit-geometry.md](kit-geometry.md) |
+| read or write lights; understand recolored ground decals; tell whose place it is | [lights-decals-and-swaps.md](lights-decals-and-swaps.md) |
 | tell load doors, airlocks, lifts, Cutter barriers apart; read locks and keys; doors in the navmesh | [doors.md](doors.md) |
 | make a vendor, doctor, inn or bounty service; mission boards and supply jobs; research projects; add loot without overriding lists | [vendors-services-and-jobs.md](vendors-services-and-jobs.md) |
 | slide a wall or move a reference | [moving-references.md](moving-references.md) |
