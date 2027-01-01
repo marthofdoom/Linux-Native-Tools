@@ -451,6 +451,7 @@ the nearest one at or below the address in the library file, and the bytes are r
 |---|---|---|---|---|
 | 0x2B75D0 | 35677 | `B0 01 C3 CC CC CC CC CC` | | [console-from-native-code](console-from-native-code.md) |
 | 0x3A5990 | 39355 | `48 8B C4 48 89 58 10 48` | | [travel-and-landing](travel-and-landing.md) |
+| 0x3A6500 | 39360 | `48 89 5C 24 08 48 89 6C` | | [planet-sites-creation](planet-sites-creation.md) |
 | 0x531970 | 45114 | `48 89 5C 24 10 55 56 57` | | [moving-references](moving-references.md) |
 | 0x54E020 | 45595 | `48 89 5C 24 10 48 89 6C` | | [text-and-terminals](text-and-terminals.md) |
 | 0x54E640 | 45598 | `48 89 5C 24 10 48 89 6C` | | [text-and-terminals](text-and-terminals.md) |
@@ -486,7 +487,10 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0xB66680 | 63579 | `48 8B C4 48 89 58 08 4C` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
 | 0xB987F0 | 64092 | `4C 8B DC 53 48 83 EC 30` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
 | 0xB98890 | 64093 | `4C 8B DC 53 48 83 EC 30` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
+| 0xBF6620 | 65325 | `48 89 5C 24 18 4C 89 4C` | | [planet-sites-creation](planet-sites-creation.md) |
+| 0xBF7550 | 65328 | `48 89 5C 24 08 55 56 57` | | [planet-sites-creation](planet-sites-creation.md) |
 | 0xC0C880 | 65725 | `40 53 56 57 41 56 48 83` | | [planet-sites-creation](planet-sites-creation.md) |
+| 0xC0CB20 | 65727 | `48 89 5C 24 18 55 56 57` | | [planet-sites-creation](planet-sites-creation.md) |
 | 0xC1DD60 | 65877 | `48 89 5C 24 08 48 89 74` | | [console-from-native-code](console-from-native-code.md) |
 | 0xC1E640 | 65878 | `48 8B C4 48 89 58 08 48` | | [console-from-native-code](console-from-native-code.md) |
 | 0xC217B0 | 65916 | `48 89 5C 24 08 48 89 74` | | [console-from-native-code](console-from-native-code.md) |
@@ -575,7 +579,9 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0x18AD7A0 | 99805 | `48 8B C4 48 89 50 10 48` | | [known-hooks](known-hooks.md), [planet-sites-creation](planet-sites-creation.md) |
 | 0x18AD85E | 99805 +0xBE | `8D 0C 38 48 8B BD 90 01` | | [planet-sites-creation](planet-sites-creation.md) |
 | 0x18ADFA7 | 99805 +0x807 | `83 F8 03 7D 0D 41 8B C0` | | [planet-sites-creation](planet-sites-creation.md) |
+| 0x18AE790 | 99809 | `48 89 5C 24 20 44 89 44` | | [planet-sites-creation](planet-sites-creation.md) |
 | 0x18AECC0 | 99811 | `48 89 5C 24 10 48 89 74` | | [known-hooks](known-hooks.md) |
+| 0x18AF8E0 | 99817 | `48 89 54 24 10 48 89 4C` | | [planet-sites-creation](planet-sites-creation.md) |
 | 0x18B1B40 | 99826 | `48 89 5C 24 10 48 89 74` | | [main-loop-threads-and-locks](main-loop-threads-and-locks.md) |
 | 0x18B1C60 | 99827 | `40 53 55 56 57 41 54 41` | | [known-hooks](known-hooks.md), [planet-sites-deletion-and-identity](planet-sites-deletion-and-identity.md) |
 | 0x18B30D0 | 99833 | `48 89 5C 24 20 55 56 57` | | [known-hooks](known-hooks.md), [planet-sites-deletion-and-identity](planet-sites-deletion-and-identity.md) |

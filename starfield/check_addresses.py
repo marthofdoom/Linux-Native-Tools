@@ -21,7 +21,7 @@ import sys
 ROW = re.compile(r'\| 0x([0-9A-F]+) \| (\d+)(?: \+0x([0-9A-F]+))? \| (?:`([0-9A-F ]+)`)? ?'
                  r'\| (?:0x([0-9A-F]+) \((\d+)\))? ?\|')
 TABLE_VERSION = (1, 16, 244, 0)
-TABLE_ROWS = 607  # change it together with the table
+TABLE_ROWS = 613  # change it together with the table
 
 
 def library(path):

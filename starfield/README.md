@@ -14,7 +14,7 @@ or another Starfield version. Facts from the Skyrim pages of this repository do 
 | check that an address is right, or re-check after a game update | [address-table-1.16.244.md](address-table-1.16.244.md) (about 70 KB: search it for the RVA or id, do not read it whole) and [check_addresses.py](check_addresses.py) |
 | read the exe myself without fooling myself | [reading-method.md](reading-method.md) |
 | list, take, equip or remove items; loot worn armor; fix headless bodies; change prices | [inventory-death-and-worn-gear.md](inventory-death-and-worn-gear.md) |
-| change how many sites (points of interest) a planet gets, and which | [planet-sites-creation.md](planet-sites-creation.md) |
+| change how many sites (points of interest) a planet gets, and which; where Starborn temples come from | [planet-sites-creation.md](planet-sites-creation.md) |
 | stop the game from deleting a site, or recognize a site after a load | [planet-sites-deletion-and-identity.md](planet-sites-deletion-and-identity.md) |
 | read or set map markers, "discovered", "scanned" | [map-markers-and-scans.md](map-markers-and-scans.md) |
 | listen to an engine event, or show a HUD message | [events.md](events.md) |

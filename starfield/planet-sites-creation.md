@@ -139,3 +139,33 @@ Trust: READ (record dump of `Starfield.esm` and the official add-ons).
 - `LVLP` records are leveled lists of pack-ins. `PCM_Cooldown_*` globals limit repeats of single sites and are saved.
 - Player outposts are an empty template that is filled at run time (`TemplateOutpostOverlay_DO` -> worldspace
   `OutpostOverlayTemplate`).
+
+## Starborn temples and their anomaly fields
+
+Trust: READ (records of `Starfield.esm` and the exe). Nothing in this section was seen running. Distances are in meters.
+
+- **16 worldspaces,** `SB001TempleWorld` to `SB016TempleWorld` (number 3 is `SB003TempleWorld02`). Limits and conditions stand on the `WRLD`
+  record: `NAM3` 1 = once per planet, and one condition with function 859 each. Only `SB012TempleWorld` 000ED7A5 has no condition. It is the last
+  leaf in the chain, so it is the fallback.
+- **Tree:** `PCM_BlockCreationRequest` 0005B625 -> `PCM_BlockCreation_Special` 001F9BA1 -> `PCM_StarbornAnomalyContent` 00111EA5 -> 16 leaves. `Special`
+  comes before `PCM_BlockCreation_General` 0005B627 in the chain of siblings.
+- `PCM_StarbornAnomalyContent` asks for a place with keyword 00111EA6 (the anomaly marker) more than 400 and less than 5,000 away. The marker has a
+  branch of its own: 000F4540 -> leaf 0003FC9C -> worldspace 0003FBA3.
+- So a temple comes from ordinary block creation near a marker. The locations of the 16 temples carry `PCM_StarbornTemple` 0020C59F; the 17th location
+  with that keyword is `BQ01_Location_TemplePlanet`.
+- **Trap: no `PNDT` carries `PlanetTrait26GravitationalAnomaly` 00111F62.** 105 locations carry `..._Possible` 0007C6A8. That the quest `SQ_GravitationalTraits`
+  0007C6A9 then adds the real trait at run time is read from its script once (CLAIMED). A count of traits from the plugin files misses it.
+- **Trap: temples are not in the exclusion zones.** Parents in this tree test for `PCM_OverlayExclusionZone` 001984BD more than 4,000 away. Temples do not carry
+  that keyword, so the test keeps nothing away from a temple.
+
+### A block is generated once
+
+- Tile record (see the site manager above): count at +0, records at +8, **u8 "generated" at +0x24**, size at +0x28. Made in 0x18AE790 (99809), flag cleared there.
+- 0x18AD2B0 (99804) passes over a block whose flag is set (0x18AD6CE) and sets it when it takes the block (0x18AD737). So a later landing makes no new
+  requests for that block.
+- The search for a marker spot, 0x18AF8E0 (99817), takes only tiles with flag 0 (0x18AFEB2) and count 0 (0x18AFEBC).
+
+### Condition function 861, GetDistanceFromLocationWithKeyword
+
+- Handler 0xBF6620 (65325). It takes the smallest distance over the body's placed sites (0x3A6500, 0xBF7550) and stored sites (0xC0CB20).
+- **Without such a site it returns FLT_MAX** (0xBF6647), so "distance > N" is true. Without a body it returns -1 (0xBF705F).
