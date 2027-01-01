@@ -48,6 +48,22 @@
 - `XLOC` level byte: 25 novice, 50 advanced, 75 expert, 100 master. 253 requires a terminal (65 of 114 such doors are linked
   from a terminal), 254 inaccessible, 255 requires a key (122 of 206 name one). 251 barred and 252 chained fit the names but
   were too few to test (CLAIMED, names from xEdit). The key at +4 is always a `KEYM`; level 0 can carry one too.
+- That a lock of 255 opens with its key and in no other way is inferred from the name and the data (CLAIMED). Whether people with a key
+  walk through such a door is not known.
+- **Containers and terminals use `XLOC` as well.** All 12 official plugins together (READ), references with a lock and a level:
+
+| Level | Doors without key / with key | Containers | Terminals |
+|---|---|---|---|
+| 0 | 4 / 78 | key on 398 | key on 129 |
+| 25, 50, 75, 100 | 86 / 39, 90 / 51, 85 / 44, 40 / 29 | | |
+| 251, 252 | 16 / 0, 3 / 0 | | |
+| 253, 254 | 110 / 4, 265 / 3 | | |
+| 255 | 84 / 122 | 15 / 27 | 3 / 32 |
+
+- In all 2,857 locks, 1,010 with a key: 461 containers, 370 doors, 179 terminals. **A key with level 0 is common (605):** level alone
+  does not tell you that a key exists, read +4.
+- Key records: 242 in `Starfield.esm`, 49 in `ShatteredSpace.esm`. A general one is `GenericSecurityKeycard` 003A3FF9. The kit doors that
+  most often name a key are `SciIntRmSmWallMid_DoorA01` (29), `GenIntRmSmWallMid_DoorA00b` (19) and `_DoorA00` (15).
 - Controls link **to** the door: `LinkPassOpenCloseEvent` from switches, `LinkTerminalDoor` (0fe749) and
   `LinkTerminalSecurityDoor` (0de95b) from terminals, `LinkIDReader` (17c063) from card readers.
 

@@ -26,8 +26,8 @@ or another Starfield version. Facts from the Skyrim pages of this repository do 
 | read planets, stars, systems, distances, faction ownership | [planet-and-star-data.md](planet-and-star-data.md) |
 | read or write ESM, BA2, NIF, `.mesh`, materials, strings, `.sfs`, `.biom` files | [file-formats.md](file-formats.md) |
 | read navmesh, or let the engine build or cut it at run time | [navmesh.md](navmesh.md) |
-| build or measure interiors from the vanilla kits | [kit-geometry.md](kit-geometry.md) |
-| tell load doors, airlocks, lifts, Cutter barriers apart; read locks; doors in the navmesh | [doors.md](doors.md) |
+| build or measure interiors from the vanilla kits; windows and see-through doors; wall finishes | [kit-geometry.md](kit-geometry.md) |
+| tell load doors, airlocks, lifts, Cutter barriers apart; read locks and keys; doors in the navmesh | [doors.md](doors.md) |
 | make a vendor, doctor, inn or bounty service; mission boards and supply jobs; research projects; add loot without overriding lists | [vendors-services-and-jobs.md](vendors-services-and-jobs.md) |
 | slide a wall or move a reference | [moving-references.md](moving-references.md) |
 | place or spawn an object or actor | [forms-files-and-ids.md](forms-files-and-ids.md#create-a-reference-from-native-code) and [console-from-native-code.md](console-from-native-code.md) |
