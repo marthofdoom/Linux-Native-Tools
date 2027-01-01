@@ -55,5 +55,7 @@ explanation, pickpocketing, was withdrawn. Corpses open in mode 0.
 - Whether a content branch remembers its placed sites over a save.
 - The parameter block of 0x5A0520 (create a reference).
 - Whether the HUD draws the [message sent from native code](events.md#show-a-hud-message).
+- How far an enemy really notices the player. The [range is read](combat-ai-data.md#seeing-hearing-losing-the-player) as 90 m indoors;
+  what the light and angle factors leave of it was never measured.
 - Whether deletion route R5 (landing places) ever asks in normal play.
 - Whether the six travel call sites on [known-hooks.md](known-hooks.md#travel-all-installed-none-ever-seen-to-fire) fire.

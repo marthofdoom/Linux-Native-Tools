@@ -511,6 +511,7 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0xC7BAC0 | 67024 | `48 81 EC 68 02 00 00 48` | | [console-from-native-code](console-from-native-code.md) |
 | 0xC7C280 | 67030 | `48 89 5C 24 08 48 89 74` | | [console-from-native-code](console-from-native-code.md) |
 | 0xCDB650 | 68156 | `48 89 5C 24 10 48 89 74` | | [combat-ai-data](combat-ai-data.md) |
+| 0xD7DE10 | 69444 | `84 D2 74 12 C5 FA 10 05` | | [combat-ai-data](combat-ai-data.md) |
 | 0xD7E2A0 | 69447 | `48 8B C4 48 89 58 08 56` | | [combat-ai-data](combat-ai-data.md) |
 | 0xD81360 | 69479 | `40 53 48 83 EC 50 C5 F8` | | [combat-ai-data](combat-ai-data.md) |
 | 0xD82160 | 69489 | `48 8B C4 41 54 41 56 41` | | [combat-ai-data](combat-ai-data.md) |
@@ -590,6 +591,7 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0x18BEAE0 | 99976 | `48 85 D2 0F 84 6F 02 00` | | [main-loop-threads-and-locks](main-loop-threads-and-locks.md) |
 | 0x18DA660 | 100459 | `48 89 5C 24 18 55 56 57` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md), [known-hooks](known-hooks.md) |
 | 0x18DA910 | 100460 | `40 53 56 57 41 56 41 57` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md), [known-hooks](known-hooks.md) |
+| 0x1940C10 | 101102 | `48 8B C4 44 89 48 20 55` | | [combat-ai-data](combat-ai-data.md) |
 | 0x19ED082 | 102298 +0x1402 | `41 8B 86 70 05 00 00 89` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
 | 0x19EF2B5 | 102299 +0x1085 | `48 8B 56 08 48 81 C2 70` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
 | 0x1A1C890 | 102612 | `48 89 5C 24 08 48 89 74` | | [dead-ends](dead-ends.md), [map-markers-and-scans](map-markers-and-scans.md) |

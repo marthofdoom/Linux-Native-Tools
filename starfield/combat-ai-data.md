@@ -16,7 +16,17 @@ was measured in the running game.
 
 ## Seeing, hearing, losing the player
 
-- Vision: total cone 190 degrees, range 64 m, full strength within 30 degrees, falling to 0.2 at 70.
+- Vision: total cone 190 degrees, full strength within 30 degrees, falling to 0.2 at 70.
+- **Sight range: 90 m indoors, 103.5 m outdoors,** not 64 m as this page said before (READ, read twice). The
+  sum is `fSneakMaxDistance` x `fSneakMaxDistanceVisualMult` (0x1941243 in 0x1940C10), outdoors also x
+  `fSneakExteriorDistanceMult`. `Starfield.esm` sets 60 and 1.15; no official plugin sets the visual factor, so the 1.5 in the exe
+  holds. 64 is the exe's default for `fSneakMaxDistance`, which the data replaces. The base comes from 0xD7DE10, with further
+  factors for flying and very large targets.
+- It is an outer limit: a target beyond it is not looked at further (0x194155A). The angle and light factors then shrink it, so
+  do not expect to be seen at 90 m. Never measured in the game.
+- Height counts a quarter in that distance (`fDetectionDistanceHeightMult` 0.25, 0x194140C). For a target other than the player,
+  one branch multiplies the range by 0.75 (`fDetectionCombatNonTargetDistanceMult`).
+- `fDetectionMaxDistance` (default 64) is a different setting. No instruction that reads its value directly was found.
 - Hearing: 60 m, x0.4 without line of sight.
 - Detection pool: 100 per NPC. It empties at once with a visual value above 25 (standing) or 70 (crouched).
 - The pool refills after 10 s, 12.5 s after a detect event, 20 s after a hit.
@@ -47,6 +57,7 @@ was measured in the running game.
 | Subject | RVA |
 |---|---|
 | visual and sound value (`fSneak*`, `fDetection*` settings) | 0xD7E2A0 |
+| base range of sight and sound; the whole visual check | 0xD7DE10; 0x1940C10 |
 | pool drain; thresholds and refill | 0x1ADD328; 0x1BA6AB0 |
 | aggression | 0x1E7D780, 0x1E7D6B0, 0x1E7F610, 0xFF7CB0 |
 | attack chance; attack time | 0x1E7F8B0; 0x1DFAFA0 |

@@ -63,6 +63,12 @@ Read this before you plan. Each row was believed by somebody and then disproven 
 | `ENAM` +52 is the day length | it is turns per 24 h (Earth 1.0, Mars 0.96) | data | [planets](planet-and-star-data.md) |
 | `lop`, `lopb`, `lopa`, `lapm`, `fcff` do something | stub handler | reading | [console](console-from-native-code.md) |
 
+## Enemy AI
+
+| Believed or tried | Truth | Disproved by | More |
+|---|---|---|---|
+| enemies see 64 m far | 64 is the exe's default of `fSneakMaxDistance`. The data sets 60, and sight multiplies it by 1.5 | reading | [AI](combat-ai-data.md#seeing-hearing-losing-the-player) |
+
 ## Quests, doors, navmesh
 
 | Believed or tried | Truth | Disproved by | More |
