@@ -54,6 +54,29 @@ Read from the base forms and placements in 24 vanilla sites (site extractor, Liv
 - `DMP_Room_*` box activators are the AI's room marks (134 of 225 sites).
 - `RoomMarker` and `PortalMarker` occlusion references are practically unused.
 
+## Glass: windows, panes and doors you can see through
+
+- Whether a pane is clear is a flag of its material, `IsGlass` ([how to read it](file-formats.md#material-database-cdb)). The names agree: all
+  21 `*IntAddOn_GlassPane_Clear*` forms read have it, none of the 7 `*_Opaque*` forms does.
+- **A window is two parts.** The wall piece with the class C socket holds no glass. The pack-in `<Kit>IntRmSmWallMid_PlugC*` brings frame and
+  pane. So a wall mesh alone does not tell you that one can see through.
+- **Some room doors have a clear pane, so a shut door does not always hide what is behind it.** 33 of 89 door forms read have one
+  (from the materials, not looked at in the game):
+
+| Clear pane | No clear pane |
+|---|---|
+| science `DoorA01`, `A02`, `B01`, `B02`, `SciIntParSmWallA_DoorSm01`, `_DoorLg01` | generic `DoorA00`, `A01`, `B00` and their letters (patterned, opaque) |
+| industrial `DoorA01`, `B01` | industrial load forms `DoorA01_Load`, `B01_Load` |
+| concrete `DoorA01`, `B01`, `B02`, `D01` | concrete `DoorE01_Load` |
+| commercial `DoorB01` | commercial `DoorA01` |
+| `GenIntParSmWallA_DoorLg01`, `GenInt..._SecurityDoorA00Win01`, `ShpGenInt..._SecurityDoor01`, `02` | `SftInt..._DoorA00`, `ShpGenInt..._Door03` |
+
+- **Vanilla windows look at something.** In 20 places with 469 see-through class C openings, rays through the drawn meshes ended in the
+  expected room or view 386 times, on rock or dressing outside any room 35 times, were blocked 42 times and reached another room 6
+  times. None looked mainly into the void.
+- To close a window, put the plain wall of the same kit in its place, or the opaque pane. What hides the void behind a load door is on
+  [doors.md](doors.md#load-doors).
+
 ## Player and world limits
 
 - Jump 1.286 m (`fJumpHeightMin`). Fall damage from 8.57 m.

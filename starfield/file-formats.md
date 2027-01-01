@@ -75,6 +75,9 @@ There are no loose `.mat` files. Everything is in `materials/materialsbeta.cdb` 
 - A path becomes three numbers: CRC-32 of the lower-case stem, the extension as four bytes, CRC-32 of the folder with
   backslashes. **The CRC starts at zero and has no final inversion.**
 - Texture slots of layer 0: 0 color, 2 opacity.
+- **See-through glass** is `BSMaterial::EffectSettingsComponent`, field `IsGlass` (READ). Set in `GlassCleanTransparent01` and its cracked forms,
+  `SciExtDefrostPattern01_Glass01` and `_TechPatter01`, `PlasticCleanClear01`. Not set in `GlassCleanOpaque01`, `GlassCleanOpaqueDark01`,
+  `GenericGlassPattern01_Opaque`. Props have it too (boxes, domes), so the flag alone does not mean "window".
 
 ## String tables
 
@@ -114,8 +117,8 @@ Trust: PROVEN (all 17,020 interior cells of the official plugins; a plugin writt
 - A `REFR`'s `FULL` is a string number of its own plugin: drop it when copying.
 - Such a cell opens with `coc <editor id>`. Open question: `coc` refused one vanilla cell by its exact editor id
   (`DR012ScienceFacility01`, `DATA` 05 00 00 00), while `QASmoke` and our cells (01 00 00 00) work. Cause unknown.
-- **Glass counts as a wall only for walking.** Class C sockets often hold windows; a room moved elsewhere shows the void through
-  them.
+- **Glass counts as a wall only for walking.** Class C sockets often hold [windows](kit-geometry.md#glass-windows-panes-and-doors-you-can-see-through);
+  a room moved elsewhere shows the void through them.
 
 ## Navmesh
 
