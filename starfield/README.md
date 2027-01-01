@@ -34,6 +34,7 @@ or another Starfield version. Facts from the Skyrim pages of this repository do 
 | put names and numbers into slates, books, terminals | [text-and-terminals.md](text-and-terminals.md) |
 | know the vanilla enemy AI's numbers | [combat-ai-data.md](combat-ai-data.md) |
 | place guards, patrols and reaction areas; know how many people a place has and which roles exist | [people-and-guards.md](people-and-guards.md) |
+| know what counts as a crime, who is a witness, how to switch it off; how vanilla stages a fight | [crime-and-factions.md](crime-and-factions.md) |
 | run console commands from a DLL; know which commands are stubs | [console-from-native-code.md](console-from-native-code.md) |
 | test in game without a person at the keyboard; reproducible DLL builds | [unattended-test-runs.md](unattended-test-runs.md) |
 | know what other installed mods touch | [other-mods.md](other-mods.md) |

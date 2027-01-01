@@ -514,6 +514,7 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0xC6B780 | 66864 | `48 83 EC 28 80 3D EC 85` | | [console-from-native-code](console-from-native-code.md) |
 | 0xC7BAC0 | 67024 | `48 81 EC 68 02 00 00 48` | | [console-from-native-code](console-from-native-code.md) |
 | 0xC7C280 | 67030 | `48 89 5C 24 08 48 89 74` | | [console-from-native-code](console-from-native-code.md) |
+| 0xCC9190 | 67981 | `45 32 C0 83 FA 06 77 75` | | [crime-and-factions](crime-and-factions.md) |
 | 0xCDB650 | 68156 | `48 89 5C 24 10 48 89 74` | | [combat-ai-data](combat-ai-data.md) |
 | 0xD7DE10 | 69444 | `84 D2 74 12 C5 FA 10 05` | | [combat-ai-data](combat-ai-data.md) |
 | 0xD7E2A0 | 69447 | `48 8B C4 48 89 58 08 56` | | [combat-ai-data](combat-ai-data.md) |
@@ -597,7 +598,15 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0x18BEAE0 | 99976 | `48 85 D2 0F 84 6F 02 00` | | [main-loop-threads-and-locks](main-loop-threads-and-locks.md) |
 | 0x18DA660 | 100459 | `48 89 5C 24 18 55 56 57` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md), [known-hooks](known-hooks.md) |
 | 0x18DA910 | 100460 | `40 53 56 57 41 56 41 57` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md), [known-hooks](known-hooks.md) |
+| 0x1906250 | 100770 | `48 8B C4 48 89 58 18 44` | | [crime-and-factions](crime-and-factions.md) |
+| 0x191F1F0 | 100888 | `48 89 5C 24 10 44 88 44` | | [crime-and-factions](crime-and-factions.md) |
+| 0x192E980 | 101009 | `48 8B C4 44 89 48 20 4C` | | [crime-and-factions](crime-and-factions.md) |
+| 0x1930240 | 101013 | `48 89 5C 24 10 48 89 74` | | [crime-and-factions](crime-and-factions.md) |
+| 0x1930C50 | 101015 | `44 88 44 24 18 48 89 54` | | [crime-and-factions](crime-and-factions.md) |
+| 0x19316C0 | 101016 | `48 89 54 24 10 48 89 4C` | | [crime-and-factions](crime-and-factions.md) |
+| 0x19336D0 | 101019 | `44 89 4C 24 20 44 88 44` | | [crime-and-factions](crime-and-factions.md) |
 | 0x1940C10 | 101102 | `48 8B C4 44 89 48 20 55` | | [combat-ai-data](combat-ai-data.md) |
+| 0x1949090 | 101150 | `40 56 57 41 54 48 83 EC` | | [crime-and-factions](crime-and-factions.md) |
 | 0x19ED082 | 102298 +0x1402 | `41 8B 86 70 05 00 00 89` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
 | 0x19EF2B5 | 102299 +0x1085 | `48 8B 56 08 48 81 C2 70` | | [inventory-death-and-worn-gear](inventory-death-and-worn-gear.md) |
 | 0x1A1C890 | 102612 | `48 89 5C 24 08 48 89 74` | | [dead-ends](dead-ends.md), [map-markers-and-scans](map-markers-and-scans.md) |
@@ -634,10 +643,14 @@ the nearest one at or below the address in the library file, and the bytes are r
 | 0x1EADF60 | 113674 | `48 89 5C 24 08 55 56 57` | | [known-hooks](known-hooks.md) |
 | 0x1EAF110 | 113690 | `40 55 53 56 57 41 54 41` | | [known-hooks](known-hooks.md) |
 | 0x1EB6F60 | 113792 | `48 89 5C 24 18 55 56 57` | | [known-hooks](known-hooks.md) |
+| 0x1F219B0 | 115001 | `48 89 5C 24 08 48 89 6C` | | [crime-and-factions](crime-and-factions.md) |
 | 0x20034E0 | 117306 | `48 83 EC 28 49 8B 09 48` | | [console-from-native-code](console-from-native-code.md) |
 | 0x2003A60 | 117311 | `48 89 5C 24 08 57 48 83` | | [events](events.md) |
 | 0x2003B0C | 117311 +0xAC | `E8 EF 57 2C 00 90 48 8D` | | [events](events.md), [other-mods](other-mods.md) |
 | 0x200FA50 | 117446 | `48 89 5C 24 08 57 48 83` | | [saves-and-loads](saves-and-loads.md) |
+| 0x2014A80 | 117502 | `48 8B 0D A9 E7 F2 03 41` | | [crime-and-factions](crime-and-factions.md) |
+| 0x20493A0 | 117953 | `49 8B C8 41 0F B6 D1 41` | | [crime-and-factions](crime-and-factions.md) |
+| 0x20493B0 | 117954 | `41 8B 48 68 BA 02 00 00` | | [crime-and-factions](crime-and-factions.md) |
 | 0x20684D0 | 118228 | `48 89 5C 24 08 48 89 74` | | [text-and-terminals](text-and-terminals.md) |
 | 0x2068790 | 118230 | `48 89 5C 24 08 48 89 74` | | [text-and-terminals](text-and-terminals.md) |
 | 0x2068BB8 | 118233 +0x68 | `83 E1 BB 81 C9 01 01 00` | | [map-markers-and-scans](map-markers-and-scans.md) |
