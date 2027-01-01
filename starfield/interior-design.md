@@ -20,6 +20,10 @@
   levels with 13 or more (best share .21 to .33). On levels of 4 or 5 rooms this proves nothing: every tree passes.
 - **Corridors are rare:** under 10% of the floor in 27 of 34 places.
 - 35 of 44 stairs to another level end in a room, 7 in a corridor.
+- **Kits change inside a place, mostly one main kit though** (READ, 1.16.244: rooms of 124 places cut apart by a script, each room's kit taken from its wall pieces). 181 of 933 joints
+  between two rooms change the kit (science, industrial, commercial, utility, concrete, soft), 106 of them with a door in the data, 75 without, 20 locked. Utility pieces border
+  every other kit. Of 73 places with 5 or more rooms, 45 have one kit with two or more rooms beside utility, 26 have several. Sleeping, eating and wash rooms are in the place's own kit:
+  107 of 117 in science places.
 - The way between the two farthest doors of a room is at its narrowest 2.8 in rooms under 80 m2, 2.2 from 80 to 250, 2.1 above (medians).
 
 ## Big halls
