@@ -18,7 +18,7 @@ was measured in the running game.
 
 - Vision: total cone 190 degrees, full strength within 30 degrees, falling to 0.2 at 70.
 - **Sight range: 90 m indoors, 103.5 m outdoors,** not 64 m as this page said before (READ, read twice). The
-  sum is `fSneakMaxDistance` x `fSneakMaxDistanceVisualMult` (0x1941243 in 0x1940C10), outdoors also x
+  sum is `fSneakMaxDistance` x `fSneakMaxDistanceVisualMult` (0x194123F in 0x1940C10), outdoors also x
   `fSneakExteriorDistanceMult`. `Starfield.esm` sets 60 and 1.15; no official plugin sets the visual factor, so the 1.5 in the exe
   holds. 64 is the exe's default for `fSneakMaxDistance`, which the data replaces. The base comes from 0xD7DE10, with further
   factors for flying and very large targets.
