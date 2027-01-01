@@ -54,6 +54,16 @@ Read from the base forms and placements in 24 vanilla sites (site extractor, Liv
 - `DMP_Room_*` box activators are the AI's room marks (134 of 225 sites).
 - `RoomMarker` and `PortalMarker` occlusion references are practically unused.
 
+## Hall pieces and stairs
+
+Read from the drawn meshes with rays, 1.16.244, science, utility, industrial and commercial kits, and checked a second time with another method. No collision, nothing seen in the game.
+
+- Small hall pieces (`<Kit>IntHallSm*`) fill one cell of 4 x 4 m with the pivot in its middle.
+- A small stair piece rises 2 m. In science and commercial places stairs stand 4 m above each other, so a storey is two flights.
+- **A wall with a door socket is hollow and open to the void without its plug.** With the kit's `PlugA01` on both sides 109 sockets were closed, between all pairs of these kits.
+  Where a socket is not wanted, a plain wall panel of the kit covers the hole.
+- A stair's upper end is not always an open side: some pieces have a door socket there (`SciIntHallSm1WayStairsScktA_Up01`).
+
 ## Glass: windows, panes and doors you can see through
 
 - Whether a pane is clear is a flag of its material, `IsGlass` ([how to read it](file-formats.md#material-database-cdb)). The names agree: all
